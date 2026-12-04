@@ -1442,9 +1442,9 @@ function selectBalancedQuizWords(n){
   fresh.sort((a,b)=>quizEverydayRank(a)-quizEverydayRank(b));
   const order=(a,b)=>getProgress(a,a._cat).memoryDue-getProgress(b,b._cat).memoryDue;
   due.sort(order);weak.sort(order);
-  const out=[...due.splice(0,Math.ceil(n*.5)),...weak.splice(0,Math.ceil(n*.3))].slice(0,n);
-  out.push(...fresh.splice(0,n-out.length),...weak.splice(0,n-out.length));
-  out.splice(n);out.push(...due.splice(0,n-out.length));
+  const out=due.splice(0,Math.ceil(n*.5));
+  out.push(...weak.splice(0,Math.min(n-out.length,Math.ceil(n*.3))));
+  for(const group of [fresh,weak,due])out.push(...group.splice(0,n-out.length));
   for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
   return saved.concat(out);
 }
@@ -1520,7 +1520,7 @@ function answerReviewQuiz(button,ok){
   const guessed=!!s.guessMode;
   if(!ok){p.memoryLevel=Math.max(0,p.memoryLevel-1);p.memoryDue=Date.now()+600000;}
   else if(guessed){p.memoryDue=Date.now()+600000;}
-  else if(s.round===1){p.memoryLevel=Math.min(7,p.memoryLevel+1);p.memoryDue=Date.now()+[0,600000,86400000,259200000,604800000,1296000000,2592000000,7776000000][p.memoryLevel];}
+  else if(s.round===1&&(!p.memoryDue||p.memoryDue<=Date.now())){p.memoryLevel=Math.min(7,p.memoryLevel+1);p.memoryDue=Date.now()+[0,600000,86400000,259200000,604800000,1296000000,2592000000,7776000000][p.memoryLevel];}
   if(s.round===1){if(ok){if(!guessed){s.firstCorrect++;if(p.wrong===0)p.quizFirstTryCorrect=true;}}else s.firstWrongKeys.push(keyFor(l,l._cat));}
   if(ok){if(!guessed){p.correct++;p.reviewQuizCorrect++;}button.classList.add('correct');fb.textContent='';fb.className='review-quiz-feedback good';}
   else{p.wrong++;p.reviewQuizWrong++;p.everWrong=true;wrongCounter++;p.lastWrongSeq=wrongCounter;s.wrongKeys.push(keyFor(l,l._cat));button.classList.add('wrong');document.querySelectorAll('.review-quiz-option').forEach(b=>{if(decodeURIComponent(b.dataset.answerKey)===keyFor(l,l._cat))b.classList.add('quiz-reveal-correct');});fb.textContent='';fb.className='review-quiz-feedback bad';}
