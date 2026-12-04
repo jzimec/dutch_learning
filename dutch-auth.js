@@ -32,6 +32,7 @@ function style(){
  #da-overlay.da-home #da-panel{width:100%;max-width:none;min-height:100dvh;max-height:none;padding:max(28px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));border-radius:0;text-align:left;box-shadow:none;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center} #da-overlay.da-home #da-panel #da-body{width:100%;max-width:390px}
  #da-overlay.da-home #da-panel h3{text-align:center;font-size:23px;margin:4px 0 16px}
  #da-overlay.da-home #da-panel .da-logo{display:block;width:clamp(76px,22vw,106px);height:clamp(76px,22vw,106px);object-fit:contain;margin:0 auto 10px;border-radius:20px}
+ #da-overlay.da-home #da-panel .da-slogan{text-align:center;color:#47764D;font-size:16px;font-weight:500;margin:0 0 22px}
  #da-overlay.da-home #da-panel input{min-height:44px}
  #da-overlay.da-home #da-signin{display:block;width:100%;margin:14px 0 5px;min-height:44px}
  #da-overlay.da-home #da-forgot{background:transparent;color:#145c8c;display:block;margin:0 0 8px auto;padding:4px}
@@ -104,7 +105,7 @@ async function ensure(requireAi=true,skipSessionCheck=false){
  return new Promise((resolve,reject)=>{
   const body=createPanel("Woordica");
   dialog.classList.add("da-home");
-  body.innerHTML='<img class="da-logo" src="icon-192.png" alt="Woordica 小树苗图标" />'+
+  body.innerHTML='<svg class="da-logo" viewBox="0 0 120 108" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Woordica"><path d="M60 88 Q55 50 63 18" stroke="#548B39" stroke-width="4" fill="none"/><ellipse cx="46" cy="27" rx="12" ry="22" transform="rotate(-35 46 27)" fill="#8CCB43"/><ellipse cx="78" cy="20" rx="12" ry="20" transform="rotate(40 78 20)" fill="#A4D85A"/><ellipse cx="37" cy="53" rx="12" ry="23" transform="rotate(-65 37 53)" fill="#A4D85A"/><ellipse cx="83" cy="49" rx="12" ry="23" transform="rotate(60 83 49)" fill="#76B944"/><path d="M60 87 Q35 65 9 77 L4 96 Q35 89 60 102 Q85 89 116 96 L111 77 Q85 65 60 87" fill="#418BC8"/><path d="M60 84 Q35 64 12 73 L9 89 Q36 81 60 96 Q84 81 111 89 L108 73 Q85 64 60 84" fill="#FFF1CE"/><path d="M60 84 V96" stroke="#D6B787" stroke-width="2"/></svg><p class="da-slogan">Grow with every word.</p>'+
    '<label>邮箱</label><input id="da-email" type="email" autocomplete="username" />'+
    '<label>密码</label><input id="da-password" type="password" autocomplete="current-password" />'+
    '<div id="da-status" class="da-error"></div>'+
