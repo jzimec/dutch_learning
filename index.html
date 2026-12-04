@@ -1172,7 +1172,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
         <div class="split-2 mobile-word-layout">
           <div class="img-wrap word-wrap"><img id="wordImg" alt="word image"></div>
           <div class="text-wrap center-text">
-            <div class="title-row"><h1 id="nlWord"></h1><span class="learn-audio-stack"><button id="wordAudio" class="audio blue-audio" title="正常语速" aria-label="单词正常语速">🔊</button><button id="wordAudioSlow" class="audio blue-audio" title="慢速朗读" aria-label="单词慢速朗读">🐢</button></span></div>
+            <div class="title-row"><h1 id="nlWord"></h1><button id="wordNotebook" class="audio" aria-label="Save to notebook" title="Notebook">☆</button><span class="learn-audio-stack"><button id="wordAudio" class="audio blue-audio" title="正常语速" aria-label="单词正常语速">🔊</button><button id="wordAudioSlow" class="audio blue-audio" title="慢速朗读" aria-label="单词慢速朗读">🐢</button></span></div>
             <div id="enWord" class="sub"></div>
             <div id="zhWord" class="sub zh"></div>
             <div id="wordForms" class="word-forms"></div>
@@ -1370,6 +1370,7 @@ function render(){
   $('nlWord').textContent=l.nl;$('enWord').textContent=l.en;$('zhWord').textContent=l.zh;renderForms(l);
   $('nlSentence').textContent=l.sentenceNl;$('enSentence').textContent=l.sentenceEn;$('zhSentence').textContent=l.sentenceZh;
   renderStoryColored(l);fitStoryToPhone();
+  const nb=$('wordNotebook'),p=getProgress(l,category);const paint=()=>{nb.textContent=p.notebook?'★':'☆';nb.setAttribute('aria-pressed',String(!!p.notebook));};paint();nb.onclick=()=>{p.notebook=!p.notebook;saveProgress(false);paint();};
   $('wordAudio').onclick=()=>speakDutch(l.nl);$('wordAudioSlow').onclick=()=>speakDutch(l.nl,true);$('sentenceAudio').onclick=()=>speakDutch(l.sentenceNl);$('sentenceAudioSlow').onclick=()=>speakDutch(l.sentenceNl,true);$('storyAudio').onclick=()=>speakDutch(l.storyNl||'');$('storyAudioSlow').onclick=()=>speakDutch(l.storyNl||'',true);
   updateStats();
 }
@@ -1382,6 +1383,7 @@ function answerQuiz(button,ok){
 function next(){if(activeView!=='learn'||!category)return;index=(index+1)%lessonsData[category].length;render();}
 function prev(){if(activeView!=='learn'||!category)return;index=(index-1+lessonsData[category].length)%lessonsData[category].length;render();}
 function showHome(){showCategories();}
+function showNotebook(){const items=allLessons().filter(l=>getProgress(l,l._cat).notebook);showSpecial('<h2 class="special-title">Notebook</h2>'+ (items.length?items.map(l=>`<button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><b>${l.nl}</b> · ${l.en} · ${l.zh}</button>`).join(''):'<p>No saved words yet. Tap ☆ in Word.</p>'),'categories');bindLessonCards();}
 
 // ---------- Review: learned word list + configurable loop-until-correct quiz ----------
 function showReview(){
@@ -1432,10 +1434,10 @@ function quizEverydayRank(l){
 }
 function prioritizedLearnedPool(){
   // Prefer individual everyday words. Allow phrases only when single-word pool is exhausted.
-  return allLessons().filter(l=>{const p=getProgress(l,l._cat);return !p.memoryDue || p.memoryDue<=Date.now();});
+  return allLessons().filter(l=>{const p=getProgress(l,l._cat);return p.notebook || !p.memoryDue || p.memoryDue<=Date.now();});
 }
 function selectBalancedQuizWords(n){
-  const pool=prioritizedLearnedPool(), fresh=[], due=[], weak=[];
+  const eligible=prioritizedLearnedPool(), saved=eligible.filter(l=>getProgress(l,l._cat).notebook).sort((a,b)=>getProgress(a,a._cat).memoryDue-getProgress(b,b._cat).memoryDue).slice(0,n), pool=eligible.filter(l=>!getProgress(l,l._cat).notebook), fresh=[], due=[], weak=[]; n-=saved.length;
   for(const l of pool){const p=getProgress(l,l._cat);if(!p.memoryDue&&!p.reviewQuizCorrect&&!p.reviewQuizWrong)fresh.push(l);else if(p.memoryLevel<2)weak.push(l);else due.push(l);}
   fresh.sort((a,b)=>quizEverydayRank(a)-quizEverydayRank(b));
   const order=(a,b)=>getProgress(a,a._cat).memoryDue-getProgress(b,b._cat).memoryDue;
@@ -1444,7 +1446,7 @@ function selectBalancedQuizWords(n){
   out.push(...fresh.splice(0,n-out.length),...weak.splice(0,n-out.length));
   out.splice(n);out.push(...due.splice(0,n-out.length));
   for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
-  return out;
+  return saved.concat(out);
 }
 let lastMemoryNotice=0;
 function checkMemoryReminder(){
@@ -1541,7 +1543,7 @@ function finishReviewRound(){
 
 function showNewWords(){const items=allLessons().filter(l=>{const p=progress[keyFor(l,l._cat)];return !(p&&normalizeProgressRecord(p).seen);});if(!items.length)return showSpecial('<h2 class="special-title">New Words</h2><div class="empty-state">No new words in the current library.</div>','new');const cards=items.slice(0,500).map(l=>`<button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><div class="nl">${l.nl}</div><div class="trans">${l.en}</div><div class="trans">${l.zh}</div></button>`).join('');showSpecial(`<h2 class="special-title">New Words</h2><div class="special-sub">Showing the next ${Math.min(items.length,500)} of ${items.length} unlearned words.</div><div class="item-list">${cards}</div>`,'new');bindLessonCards();}
 function showProgress(){const rows=allLessons().map(l=>{const p=progress[keyFor(l,l._cat)]?normalizeProgressRecord(progress[keyFor(l,l._cat)]):{correct:0,wrong:0,seen:false};const status=p.correct>=3&&p.correct>p.wrong?'Mastered':p.everWrong?'Review':p.seen?'Learning':'New';return `<tr><td title="${categoryTitle(l._cat)}">${categoryTitle(l._cat).split(/\s*&\s*|\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join("")}</td><td>${l.nl}</td><td>${l.en}</td><td>${p.correct}</td><td>${p.wrong}</td></tr>`;}).join('');showSpecial(`<h2 class="special-title">Progress</h2><div class="progress-scroll"><table class="progress-table"><thead><tr><th>Category</th><th>Dutch</th><th>English</th><th>Correct</th><th>Wrong</th></tr></thead><tbody>${rows}</tbody></table>`,'progress');}
-function showCategories(){const html=Object.entries(categoryMeta).map(([id,m])=>`<button class="category-card" data-category-open="${id}"><h3>${m.title}</h3><p>${m.zh} · ${m.level} · ${(lessonsData[id]||[]).length} / ${m.target_words} words</p></button>`).join('');showSpecial(`<h2 class="special-title">Word</h2><div class="category-grid">${html}</div>`,'categories');document.querySelectorAll('[data-category-open]').forEach(b=>b.onclick=()=>{const id=b.dataset.categoryOpen;(lessonsData[id]||[]).length?openLesson(id,0):showEmptyCategory(id);});}
+function showCategories(){const html=Object.entries(categoryMeta).map(([id,m])=>`<button class="category-card" data-category-open="${id}"><h3>${m.title}</h3><p>${m.zh} · ${m.level} · ${(lessonsData[id]||[]).length} / ${m.target_words} words</p></button>`).join('');showSpecial(`<h2 class="special-title">Word</h2><button class="review-primary" id="openNotebook">★ Notebook</button><div class="category-grid">${html}</div>`,'categories');$('openNotebook').onclick=showNotebook;document.querySelectorAll('[data-category-open]').forEach(b=>b.onclick=()=>{const id=b.dataset.categoryOpen;(lessonsData[id]||[]).length?openLesson(id,0):showEmptyCategory(id);});}
 function bindLessonCards(){document.querySelectorAll('.list-card').forEach(b=>b.onclick=()=>openLesson(b.dataset.cat,Number(b.dataset.index)));}
 
 const GRAMMAR_LESSONS=[
