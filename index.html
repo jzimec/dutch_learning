@@ -1261,6 +1261,8 @@ function normalizeProgressRecord(p){
   p.reviewQuizCorrect=Number(p.reviewQuizCorrect||0);
   p.lastWrongSeq=Number(p.lastWrongSeq||0);
   p.quizFirstTryCorrect=Boolean(p.quizFirstTryCorrect);
+  p.memoryLevel=Math.max(0,Math.min(7,Math.floor(Number(p.memoryLevel)||0)));
+  p.memoryDue=Math.max(0,Number(p.memoryDue)||0);
   return p;
 }
 Object.keys(progress).forEach(k=>progress[k]=normalizeProgressRecord(progress[k]));
@@ -1399,11 +1401,12 @@ function showQuiz(){
   const def=Math.max(1,Number.isFinite(saved)?Math.floor(saved):20);
   const html=`<h2 class="special-title">Quiz</h2><div class="review-quiz-card quiz-start-card">
     <h3>Review Quiz</h3>
-    <p class="special-sub">Quiz prioritizes everyday single words, with similar-length answer choices; phrases are introduced later and matched with other phrases. Each quiz includes at least 60% never-tested words when available, with the remaining questions focused on previous mistakes. Recently tested words are deprioritised. Words answered correctly on their first attempt, or answered correctly at least five times in total, are excluded from future quizzes.</p>
+    <p class="special-sub">Adaptive Memory: due reviews and difficult words are prioritized alongside new vocabulary. Correct answers extend review intervals; mistakes and guesses shorten them.</p>
     <div class="review-controls quiz-count-controls"><label for="reviewQuizCount">Number of words:</label><div class="quiz-count-picker"><button type="button" id="quizCountMinus" aria-label="Fewer words">−</button><input id="reviewQuizCount" class="review-number" type="number" inputmode="numeric" min="1" value="${def}"><button type="button" id="quizCountPlus" aria-label="More words">+</button></div><button id="startReviewQuiz" class="review-primary" ${max?'':'disabled'}>Start Quiz</button></div><p id="quizCountAvailable" class="special-sub">Available across all categories: ${max} / ${allLessons().length} words</p>
-    ${max?'':`<div class="empty-state">All words have been answered correctly on their first attempt.</div>`}
+    ${max?'':`<div class="empty-state">No words are due right now. Come back at the next review time.</div>`}
   </div>`;
   showSpecial(html,'quiz');
+  const reminder=document.createElement('button');reminder.className='review-primary';reminder.textContent=localStorage.getItem('woordicaReviewReminder')==='1'?'Disable review reminders':'Enable review reminders';reminder.onclick=async()=>{const on=localStorage.getItem('woordicaReviewReminder')!=='1';if(on&&'Notification' in window){try{await Notification.requestPermission();}catch(e){}}localStorage.setItem('woordicaReviewReminder',on?'1':'0');showQuiz();};$('specialView').querySelector('.quiz-start-card').appendChild(reminder);
   const input=$('reviewQuizCount');
   const readCount=()=>Math.max(1,Math.min(10000,Math.floor(Number(input.value)||1)));
   const saveCount=()=>{if(input.value.trim()!=='' && Number.isFinite(Number(input.value)) && Number(input.value)>0){localStorage.setItem('dutchQuizRequestedCount',String(readCount()));}};
@@ -1429,42 +1432,32 @@ function quizEverydayRank(l){
 }
 function prioritizedLearnedPool(){
   // Prefer individual everyday words. Allow phrases only when single-word pool is exhausted.
-  return allLessons().filter(l=>{const p=getProgress(l,l._cat);return !p.quizFirstTryCorrect && (Number(p.correct)||0)<5;});
+  return allLessons().filter(l=>{const p=getProgress(l,l._cat);return !p.memoryDue || p.memoryDue<=Date.now();});
 }
 function selectBalancedQuizWords(n){
-  const pool=prioritizedLearnedPool();
-  let recent=[];try{recent=JSON.parse(localStorage.getItem('dutchQuizRecentV1')||'[]');if(!Array.isArray(recent))recent=[];}catch(e){}
-  const recentSet=new Set(recent);
-  const shuffle=a=>a.map(x=>({x,r:Math.random()})).sort((a,b)=>a.r-b.r).map(o=>o.x);
-  // Broad frequency curriculum: everyday vocabulary first, without limiting to a category.
-  const priorityCategories=['greetings_self','family_friends','home_routines','food_drink','time_numbers_plans','feelings_social','body_health','clothes_personal','school_learning','town_shopping','transport_directions','weather_seasons','play_sports_hobbies','animals_nature','culture_holidays','technology_media','work_professions','nurse_medical'];
-  const essential=new Set('ik jij je u hij zij het wij we jullie ze mij me mijn jouw zijn haar ons onze een de en of maar niet wel ja nee hallo dag goed goedemorgen goedenavond dank bedankt alsjeblieft alstublieft sorry water eten drinken brood melk koffie thee huis thuis school werk kind kinderen vader moeder broer zus vriend vriendin naam heten hebben zijn doen gaan komen zien weten kunnen willen moeten mogen spreken zeggen vragen geven nemen maken krijgen vandaag morgen gisteren nu straks later hier daar waar wie wat waarom hoe wanneer hoeveel groot klein mooi goed slecht leuk warm koud snel langzaam tijd dag week maand jaar uur minuut geld prijs winkel fiets auto trein bus lopen fietsen rijden slapen lezen schrijven leren spelen kijken luisteren tafel stoel deur raam bed kamer keuken badkamer hond kat boek pen tas jas schoenen appel banaan ontbijt lunch avondeten'.split(' '));
-  const priority=l=>quizEverydayRank(l);
-  const order=a=>{const sorted=shuffle(a).sort((x,y)=>priority(x)-priority(y));const notRecent=sorted.filter(l=>!recentSet.has(keyFor(l,l._cat)));const recentItems=sorted.filter(l=>recentSet.has(keyFor(l,l._cat)));return notRecent.concat(recentItems);};
-  const fresh=[],errors=[];
-  for(const l of pool){const p=getProgress(l,l._cat);if(p.reviewQuizCorrect===0&&p.reviewQuizWrong===0)fresh.push(l);else errors.push(l);}
-  // Target >=60% never-tested words whenever the available vocabulary allows it.
-  // Remaining slots focus on historical errors; when errors are scarce, fill with new words.
-  const targetFresh=Math.min(fresh.length,Math.ceil(n*.60));
-  const newQueue=order(fresh);
-  // Prioritise previously missed words; words already answered correctly
-  // are a low-frequency fallback, even when they were wrong in the past.
-  const missed=errors.filter(l=>{const p=getProgress(l,l._cat);return (Number(p.reviewQuizWrong)||0)>0 && (Number(p.reviewQuizCorrect)||0)===0;});
-  const partlyKnown=errors.filter(l=>!missed.includes(l));
-  const errorQueue=order(missed).concat(order(partlyKnown).sort((a,b)=>{
-    const pa=getProgress(a,a._cat),pb=getProgress(b,b._cat);
-    return (Number(pa.correct)||0)-(Number(pb.correct)||0);
-  }));
-  // Rank single words ahead of expressions in each freshness group.
-  const wordFirst=queue=>queue.filter(l=>quizLexicalType(l)==='word').concat(queue.filter(l=>quizLexicalType(l)==='phrase'));
-  const freshRanked=wordFirst(newQueue);
-  const errorsRanked=wordFirst(errorQueue);
-  const selected=freshRanked.splice(0,targetFresh);
-  selected.push(...errorsRanked.splice(0,n-selected.length));
-  selected.push(...freshRanked.splice(0,n-selected.length));
-  selected.push(...errorsRanked.splice(0,n-selected.length));
-  return shuffle(selected);
+  const pool=prioritizedLearnedPool(), fresh=[], due=[], weak=[];
+  for(const l of pool){const p=getProgress(l,l._cat);if(!p.memoryDue&&!p.reviewQuizCorrect&&!p.reviewQuizWrong)fresh.push(l);else if(p.memoryLevel<2)weak.push(l);else due.push(l);}
+  fresh.sort((a,b)=>quizEverydayRank(a)-quizEverydayRank(b));
+  const order=(a,b)=>getProgress(a,a._cat).memoryDue-getProgress(b,b._cat).memoryDue;
+  due.sort(order);weak.sort(order);
+  const out=[...due.splice(0,Math.ceil(n*.5)),...weak.splice(0,Math.ceil(n*.3))].slice(0,n);
+  out.push(...fresh.splice(0,n-out.length),...weak.splice(0,n-out.length));
+  out.splice(n);out.push(...due.splice(0,n-out.length));
+  for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
+  return out;
 }
+let lastMemoryNotice=0;
+function checkMemoryReminder(){
+  if(localStorage.getItem('woordicaReviewReminder')!=='1'||!lessonsData||!Object.keys(lessonsData).length)return;
+  const now=Date.now(),h=new Date().getHours();if(h<8||h>=21||now-lastMemoryNotice<3600000)return;
+  const count=Object.values(progress).filter(p=>p.memoryDue>0&&p.memoryDue<=now).length;if(!count)return;
+  lastMemoryNotice=now;
+  const msg=count+' words are due for review.';
+  if('Notification' in window&&Notification.permission==='granted'){try{const notice=new Notification('Woordica — Time to review',{body:msg});notice.onclick=()=>{window.focus();showQuiz();};return;}catch(e){}}
+  const b=document.createElement('button');b.textContent=msg+' Open Quiz';b.className='review-primary';b.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999';b.onclick=()=>{b.remove();showQuiz();};document.body.appendChild(b);setTimeout(()=>b.remove(),30000);
+}
+setInterval(checkMemoryReminder,60000);
+window.addEventListener('focus',checkMemoryReminder);
 function startReviewQuiz(n){
   const selected=selectBalancedQuizWords(n);
   let recent=[];try{recent=JSON.parse(localStorage.getItem('dutchQuizRecentV1')||'[]');if(!Array.isArray(recent))recent=[];}catch(e){}
@@ -1523,6 +1516,9 @@ function showReviewQuizQuestion(){
 function answerReviewQuiz(button,ok){
   const s=reviewQuizSession;if(!s||s.answered)return;s.answered=true;const l=currentReviewItem();const p=getProgress(l,l._cat);const fb=$('reviewQuizFeedback');const wordEl=$('reviewQuizWord');if(wordEl){wordEl.classList.remove('quiz-word-correct','quiz-word-wrong');wordEl.classList.add(ok?'quiz-word-correct':'quiz-word-wrong');}
   const guessed=!!s.guessMode;
+  if(!ok){p.memoryLevel=Math.max(0,p.memoryLevel-1);p.memoryDue=Date.now()+600000;}
+  else if(guessed){p.memoryDue=Date.now()+600000;}
+  else if(s.round===1){p.memoryLevel=Math.min(7,p.memoryLevel+1);p.memoryDue=Date.now()+[0,600000,86400000,259200000,604800000,1296000000,2592000000,7776000000][p.memoryLevel];}
   if(s.round===1){if(ok){if(!guessed){s.firstCorrect++;if(p.wrong===0)p.quizFirstTryCorrect=true;}}else s.firstWrongKeys.push(keyFor(l,l._cat));}
   if(ok){if(!guessed){p.correct++;p.reviewQuizCorrect++;}button.classList.add('correct');fb.textContent='';fb.className='review-quiz-feedback good';}
   else{p.wrong++;p.reviewQuizWrong++;p.everWrong=true;wrongCounter++;p.lastWrongSeq=wrongCounter;s.wrongKeys.push(keyFor(l,l._cat));button.classList.add('wrong');document.querySelectorAll('.review-quiz-option').forEach(b=>{if(decodeURIComponent(b.dataset.answerKey)===keyFor(l,l._cat))b.classList.add('quiz-reveal-correct');});fb.textContent='';fb.className='review-quiz-feedback bad';}
@@ -1539,7 +1535,7 @@ function finishReviewRound(){
     const lookup=new Map(s.selected.map(x=>[keyFor(x,x._cat),x]));
     const missed=[...new Set(s.firstWrongKeys)].map(k=>lookup.get(k)).filter(Boolean);
     const missedHtml=missed.length?`<h4>Words answered incorrectly (first round)</h4><ul class="quiz-summary-errors">${missed.map(l=>`<li><strong>${String(l.nl).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</strong> — ${String(l.en).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))} · ${String(l.zh).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</li>`).join('')}</ul>`:'<p>No mistakes in the first round!</p>';
-    reviewQuizSession=null;showSpecial(`<h2 class="special-title">Quiz</h2><div class="review-quiz-card"><h3>Quiz summary</h3><p><strong>First-round accuracy: ${accuracy}%</strong> (${s.firstCorrect}/${total})</p><p>Incorrect words: ${missed.length} · Rounds completed: ${s.round}</p>${missedHtml}<p>All selected words have now been answered correctly. Words correct on their first attempt will not appear in future quizzes.</p><button id="backToReview" class="review-primary">Back to Quiz</button></div>`,'quiz');$('backToReview').onclick=showQuiz;
+    reviewQuizSession=null;showSpecial(`<h2 class="special-title">Quiz</h2><div class="review-quiz-card"><h3>Quiz summary</h3><p><strong>First-round accuracy: ${accuracy}%</strong> (${s.firstCorrect}/${total})</p><p>Incorrect words: ${missed.length} · Rounds completed: ${s.round}</p>${missedHtml}<p>All selected words have now been answered correctly. Words will return when their next review is due.</p><button id="backToReview" class="review-primary">Back to Quiz</button></div>`,'quiz');$('backToReview').onclick=showQuiz;
   }
 }
 
