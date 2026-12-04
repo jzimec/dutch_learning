@@ -1383,7 +1383,7 @@ function answerQuiz(button,ok){
 function next(){if(activeView!=='learn'||!category)return;index=(index+1)%lessonsData[category].length;render();}
 function prev(){if(activeView!=='learn'||!category)return;index=(index-1+lessonsData[category].length)%lessonsData[category].length;render();}
 function showHome(){showCategories();}
-function showNotebook(){const items=allLessons().filter(l=>getProgress(l,l._cat).notebook);showSpecial('<h2 class="special-title">Notebook</h2>'+ (items.length?items.map(l=>`<button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><b>${l.nl}</b> · ${l.en} · ${l.zh}</button>`).join(''):'<p>No saved words yet. Tap ☆ in Word.</p>'),'categories');bindLessonCards();}
+function showNotebook(){const items=allLessons().filter(l=>progress[keyFor(l,l._cat)]?.notebook);showSpecial('<h2 class="special-title">Notebook</h2>'+ (items.length?items.map(l=>`<button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><b>${l.nl}</b> · ${l.en} · ${l.zh}</button>`).join(''):'<p>No saved words yet. Tap ☆ in Word.</p>'),'categories');bindLessonCards();}
 
 // ---------- Review: learned word list + configurable loop-until-correct quiz ----------
 function showReview(){
@@ -1465,6 +1465,7 @@ window.addEventListener('focus',checkMemoryReminder);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkMemoryReminder();});
 function startReviewQuiz(n){
   const selected=selectBalancedQuizWords(n);
+  if(!selected.length)return showQuiz();
   let recent=[];try{recent=JSON.parse(localStorage.getItem('dutchQuizRecentV1')||'[]');if(!Array.isArray(recent))recent=[];}catch(e){}
   const keys=selected.map(l=>keyFor(l,l._cat));
   localStorage.setItem('dutchQuizRecentV1',JSON.stringify([...recent.filter(k=>!keys.includes(k)),...keys].slice(-Math.max(80,n*3))));
@@ -4208,7 +4209,7 @@ loadLessons();
 
 <script>
 if ((location.protocol === "https:" || location.hostname === "localhost") && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js",{updateViaCache:'none'}).catch(() => {}));
 }
 </script>
 <script>
