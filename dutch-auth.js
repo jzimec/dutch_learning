@@ -102,9 +102,9 @@ async function ensure(requireAi=true,skipSessionCheck=false){
  }
  if(token){const p=await getProfile();if(p?.status!=="approved")throw Error("账户尚未获得管理员批准");setApproved(true);return token;}
  return new Promise((resolve,reject)=>{
-  const body=createPanel("Dutch Learning");
+  const body=createPanel("Woordica");
   dialog.classList.add("da-home");
-  body.innerHTML='<img class="da-logo" src="icon-192.png" alt="Dutch Learning 小树苗图标" />'+
+  body.innerHTML='<img class="da-logo" src="icon-192.png" alt="Woordica 小树苗图标" />'+
    '<label>邮箱</label><input id="da-email" type="email" autocomplete="username" />'+
    '<label>密码</label><input id="da-password" type="password" autocomplete="current-password" />'+
    '<div id="da-status" class="da-error"></div>'+
