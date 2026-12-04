@@ -1448,18 +1448,21 @@ function selectBalancedQuizWords(n){
   for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
   return saved.concat(out);
 }
-let lastMemoryNotice=0;
+let lastMemoryNotice=0, memoryAudio=null;
+function playMemoryAlarm(){if(!memoryAudio||memoryAudio.state!=='running')return;for(let i=0;i<3;i++){const o=memoryAudio.createOscillator(),g=memoryAudio.createGain(),t=memoryAudio.currentTime+i*.35;o.frequency.value=660;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(memoryAudio.destination);o.start(t);o.stop(t+.26);}}
+document.addEventListener('pointerdown',()=>{if(localStorage.getItem('woordicaReviewReminder')!=='1')return;try{const A=window.AudioContext||window.webkitAudioContext;if(A){memoryAudio=memoryAudio||new A();if(memoryAudio.state==='suspended')memoryAudio.resume().catch(()=>{});}}catch(e){}},{passive:true});
 function checkMemoryReminder(){
   if(localStorage.getItem('woordicaReviewReminder')!=='1'||!lessonsData||!Object.keys(lessonsData).length)return;
   const now=Date.now(),h=new Date().getHours();if(h<8||h>=21||now-lastMemoryNotice<3600000)return;
   const count=Object.values(progress).filter(p=>p.memoryDue>0&&p.memoryDue<=now).length;if(!count)return;
-  lastMemoryNotice=now;
+  lastMemoryNotice=now;playMemoryAlarm();
   const msg=count+' words are due for review.';
   if('Notification' in window&&Notification.permission==='granted'){try{const notice=new Notification('Woordica — Time to review',{body:msg});notice.onclick=()=>{window.focus();showQuiz();};return;}catch(e){}}
   const b=document.createElement('button');b.textContent=msg+' Open Quiz';b.className='review-primary';b.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999';b.onclick=()=>{b.remove();showQuiz();};document.body.appendChild(b);setTimeout(()=>b.remove(),30000);
 }
 setInterval(checkMemoryReminder,60000);
 window.addEventListener('focus',checkMemoryReminder);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkMemoryReminder();});
 function startReviewQuiz(n){
   const selected=selectBalancedQuizWords(n);
   let recent=[];try{recent=JSON.parse(localStorage.getItem('dutchQuizRecentV1')||'[]');if(!Array.isArray(recent))recent=[];}catch(e){}
