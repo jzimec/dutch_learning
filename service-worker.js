@@ -4,7 +4,7 @@ self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(Promise.all([self.clients.claim(), caches.keys().then(keys=>Promise.all(keys.filter(k=>/^dutch[-_]?learning|^woordica/i.test(k)).map(k=>caches.delete(k))))]));
 });
 self.addEventListener('fetch', event => {
   const req = event.request;
@@ -14,5 +14,5 @@ self.addEventListener('fetch', event => {
   if (url.pathname.includes('/auth/') || url.pathname.includes('/rest/')) return;
   const isAppCode = req.mode === 'navigate' || /\.(?:js|css|html)$/.test(url.pathname) || url.pathname.endsWith('/dutch_learning/');
   if (!isAppCode) return;
-  event.respondWith(fetch(new Request(req, {cache:'no-store'})).catch(() => caches.match(req).then(cached => cached || Response.error())));
+  event.respondWith(fetch(new Request(req, {cache:'no-store'})).catch(() => Response.error()));
 });
