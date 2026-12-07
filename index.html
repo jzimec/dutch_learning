@@ -1137,7 +1137,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .topbar .word-category-return{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .topbar .word-category-return:focus-visible{outline:2px solid #1769ff;outline-offset:3px;border-radius:8px}
 </style>
-<meta name="woordica-build" content="20261207-perf1">
+<meta name="woordica-build" content="20261207-fast-login">
 </head>
 <body>
 <div class="app-shell">
@@ -1238,7 +1238,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
     <button class="mobile-nav-action nav-action" data-view="progress"><span><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 21H22" stroke="#418BC8" stroke-width="2" stroke-linecap="round"/><rect x="4" y="13" width="4" height="7" rx="1" fill="#418BC8"/><rect x="10" y="9" width="4" height="11" rx="1" fill="#76B944"/><rect x="16" y="4" width="4" height="16" rx="1" fill="#A4D85A"/><path d="M4 10L10 6L15 3" stroke="#548B39" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></span><small>Progress</small></button>
   </nav>
 </div>
-<script src="./learning-data.js?v=2"></script>
+<link rel="preload" href="./learning-data.js?v=2" as="script">
 <script>
 let lessonsData=null;
 let categoryMeta={};
@@ -4263,7 +4263,13 @@ function fitStoryToPhone(){
 window.addEventListener('resize',()=>{if(activeView==='learn')fitStoryToPhone();},{passive:true});
 
 if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
-loadLessons();
+window.woordicaDataReady=new Promise((resolve,reject)=>{
+ const script=document.createElement('script');script.src='./learning-data.js?v=2';
+ script.onload=()=>{try{loadLessons();resolve();}catch(e){reject(e);}};
+ script.onerror=()=>reject(new Error('Learning data could not be loaded. Please reopen the app.'));
+ document.head.appendChild(script);
+});
+window.woordicaDataReady.catch(()=>{});
 </script>
 
 
@@ -4306,6 +4312,6 @@ if ((location.protocol === "https:" || location.hostname === "localhost") && "se
 })();
 </script>
 <script src="./dialogue-ai-config.js?v=1"></script>
-<script src="./dutch-auth.js?v=12"></script>
+<script src="./dutch-auth.js?v=13"></script>
 </body>
 </html>
