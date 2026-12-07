@@ -137,6 +137,7 @@ async function ensure(requireAi=true,skipSessionCheck=false){
        t=session?.access_token;
      }
      if(!t)throw Error("请完成邮箱验证后再登录");
+     if(window.woordicaDataReady){message("正在加载学习内容…");await window.woordicaDataReady;}
      setApproved(true);close();syncButton();resolve(t);
    }catch(e){message(e.message||"登录失败");}
    finally{if(dialog){q("#da-signin").disabled=q("#da-signup").disabled=false;}}
