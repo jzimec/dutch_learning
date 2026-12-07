@@ -1135,7 +1135,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .topbar .word-category-return{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .topbar .word-category-return:focus-visible{outline:2px solid #1769ff;outline-offset:3px;border-radius:8px}
 </style>
-<meta name="woordica-build" content="20261207-notebook-fix">
+<meta name="woordica-build" content="20261207-notebook-unified">
 </head>
 <body>
 <div class="app-shell">
@@ -1388,9 +1388,22 @@ function answerQuiz(button,ok){
 }
 function next(){if(activeView!=='learn'||!category)return;index=(index+1)%lessonsData[category].length;render();}
 function prev(){if(activeView!=='learn'||!category)return;index=(index-1+lessonsData[category].length)%lessonsData[category].length;render();}
-function showHome(){showCategories();}
+function showHome(){migrateLegacyNotebook();showCategories();}
+const notebookMigrationKey='woordicaNotebookMigrationV1';
+function migrateLegacyNotebook(){
+ if(localStorage.getItem(notebookMigrationKey))return;
+ const lessons=allLessons(), matches=new Set(), sources=[];
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!/notebook|review.?book|saved.?words/i.test(k)||/migration/i.test(k))continue;
+ try{const raw=JSON.parse(localStorage.getItem(k));const list=Array.isArray(raw)?raw:Array.isArray(raw?.words)?raw.words:Array.isArray(raw?.items)?raw.items:null;if(!list)continue;
+ for(const entry of list){const word=typeof entry==='string'?entry:entry?.nl||entry?.word||entry?.dutch;const cat=entry?.cat||entry?.category||entry?._cat; if(typeof word!=='string')continue;
+ const found=lessons.filter(l=>(l.nl===word||keyFor(l,l._cat)===word)&&(!cat||l._cat===cat));if(found.length===1){matches.add(keyFor(found[0],found[0]._cat));sources.push(k);}}
+ }catch(e){}
+ }
+ if(matches.size){for(const k of matches){progress[k]=normalizeProgressRecord(progress[k]);progress[k].notebook=true;}saveProgress(false);localStorage.setItem(notebookMigrationKey,JSON.stringify({count:matches.size,sources:[...new Set(sources)]}));}
+}
 function isNotebookWord(l){return !!progress[keyFor(l,l._cat)]?.notebook;}
 function showNotebook(){
+ migrateLegacyNotebook();
  const items=allLessons().filter(l=>isNotebookWord(l));
  const cards=items.map((l,i)=>`<div class="notebook-row"><button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><div class="nl"></div><div class="trans"></div><div class="trans"></div></button><button type="button" class="audio notebook-speak" aria-label="Pronounce">🔊</button><button type="button" class="audio notebook-remove" aria-label="Remove from notebook">★</button></div>`).join('');
  showSpecial('<h2 class="special-title">Notebook</h2><div class="special-sub">'+items.length+' saved words · Priority in Quiz</div><div class="item-list">'+(cards||'<div class="empty-state">No saved words yet. Tap ☆ in Word.</div>')+'</div>','notebook');
@@ -1446,6 +1459,7 @@ function quizEverydayRank(l){
   return first+(catRank<0?18:catRank)*10+Math.min(199,Number(l._index)||0)/20+(quizLexicalType(l)==='phrase'?30:0)+(en.length>28?10:0);
 }
 function prioritizedLearnedPool(){
+ migrateLegacyNotebook();
   // Prefer individual everyday words. Allow phrases only when single-word pool is exhausted.
   return allLessons().filter(l=>{const p=getProgress(l,l._cat);return isNotebookWord(l) || !p.memoryDue || p.memoryDue<=Date.now();});
 }
