@@ -273,6 +273,11 @@ function boot(){
  // The recovery link returns with type=recovery in its hash. The Supabase
  // client MUST be initialized on this path so it can process the token.
  const recovering=new URLSearchParams(window.location.search).get("auth")==="recovery" || /(?:^|[&#])type=recovery(?:&|$)/.test(hash);
+ if(!recovering&&!/(?:^|[&#])(?:access_token|code|error)=/.test(hash)&&!new URLSearchParams(location.search).has('code')){
+   updateAccountButton(btn,null);
+   ensure(false,true).catch(()=>{});
+   return;
+ }
  loadClient().then(c=>c.auth.getSession()).then(({data:{session},error})=>{
    if(recovering||recoverySeen){
      if(!error&&session?.user)showPasswordRecovery();
