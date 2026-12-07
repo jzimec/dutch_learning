@@ -962,6 +962,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .notebook-row{display:flex;align-items:center;gap:8px}.notebook-row .list-card{flex:1;min-width:0}.notebook-row .audio{flex-shrink:0}#specialView .notebook-row .notebook-speak,#specialView .notebook-row .notebook-remove{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;font-size:18px!important;line-height:1!important;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
 .woordica-module-icon{display:inline-block;vertical-align:middle;flex-shrink:0}.mobile-nav-action .woordica-module-icon{width:24px;height:24px}.unified-module-icon .woordica-module-icon,.learn-unified-icon .woordica-module-icon{width:28px;height:28px}
 #wordNotebookBar:not([hidden]){display:flex;gap:6px;padding:6px;justify-content:center}#wordNotebookBar button{border:1px solid #a9bdd0;border-radius:9px;background:#fff;color:#245477;padding:8px 12px;font-size:13px}
+.notebook-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.notebook-toolbar button{border:1px solid #a9bdd0;border-radius:8px;background:#fff;color:#245477;padding:8px 12px;font-size:13px}.notebook-toolbar button:disabled{opacity:.45}.notebook-row .notebook-select{width:20px;height:20px;flex:0 0 20px;accent-color:#418BC8}
 </style>
 
 
@@ -1136,7 +1137,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .topbar .word-category-return{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .topbar .word-category-return:focus-visible{outline:2px solid #1769ff;outline-offset:3px;border-radius:8px}
 </style>
-<meta name="woordica-build" content="20261207-notebook-36">
+<meta name="woordica-build" content="20261207-notebook-batch">
 </head>
 <body>
 <div class="app-shell">
@@ -1423,13 +1424,20 @@ document.addEventListener('click',e=>{
 const notebookObserver=new MutationObserver(()=>{if(activeView==='learn')refreshNotebookControls();});
 notebookObserver.observe(document.body,{childList:true,subtree:true});
 
-function showNotebook(){
- 
- const items=allLessons().filter(l=>isNotebookWord(l));
- const cards=items.map((l,i)=>`<div class="notebook-row"><button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><div class="nl"></div><div class="trans"></div><div class="trans"></div></button><button type="button" class="audio notebook-speak" aria-label="Pronounce">🔊</button><button type="button" class="audio notebook-remove" aria-label="Remove from notebook">★</button></div>`).join('');
- showSpecial('<h2 class="special-title">Notebook</h2><div class="special-sub">'+items.length+' saved words · Priority in Quiz</div><div class="item-list">'+(cards||'<div class="empty-state">No saved words yet. Tap Add to Notebook in Word.</div>')+'</div>','notebook');
- document.querySelectorAll('.notebook-row').forEach((row,i)=>{const l=items[i],fields=row.querySelectorAll('.nl,.trans');[l.nl,l.en,l.zh].forEach((v,j)=>fields[j].textContent=v||'');row.querySelector('.notebook-speak').onclick=()=>speakDutch(l.nl);row.querySelector('.notebook-remove').onclick=()=>{setNotebookWord(l,l._cat,false);showNotebook();};});
+function showNotebook(selecting=false){
+ const items=allLessons().filter(isNotebookWord);
+ const cards=items.map((l,i)=>`<div class="notebook-row">${selecting?'<input type="checkbox" class="notebook-select" aria-label="Select word">':''}<button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><div class="nl"></div><div class="trans"></div><div class="trans"></div></button><button type="button" class="audio notebook-speak" aria-label="Pronounce">🔊</button><button type="button" class="audio notebook-remove" aria-label="Remove from notebook">★</button></div>`).join('');
+ const toolbar=items.length?'<div class="notebook-toolbar"><button id="nbSelect" type="button">'+(selecting?'Cancel':'Select')+'</button>'+(selecting?'<button id="nbAll" type="button">Select All</button><button id="nbDelete" type="button" disabled>Delete (0)</button>':'<button id="nbClear" type="button">Clear All</button>')+'</div>':'';
+ showSpecial('<h2 class="special-title">Notebook</h2><div class="special-sub">'+items.length+' saved words · Priority in Quiz</div>'+toolbar+'<div class="item-list">'+(cards||'<div class="empty-state">No saved words yet. Tap Add to Notebook in Word.</div>')+'</div>','notebook');
+ const removeMany=list=>{if(!list.length||!confirm('Remove '+list.length+' word(s) from Notebook? Learning progress will be kept.'))return;for(const l of list)getProgress(l,l._cat).notebook=false;saveProgress(false);refreshNotebookControls();showNotebook();};
+ const boxes=Array.from(document.querySelectorAll('.notebook-select'));
+ const updateSelection=()=>{const n=boxes.filter(b=>b.checked).length;const btn=$('nbDelete');if(btn){btn.disabled=!n;btn.textContent='Delete ('+n+')';}$('nbAll').textContent=n===boxes.length?'Deselect All':'Select All';};
+ if($('nbSelect'))$('nbSelect').onclick=()=>showNotebook(!selecting);
+ if($('nbClear'))$('nbClear').onclick=()=>removeMany(items);
+ if(selecting&&items.length){$('nbAll').onclick=()=>{const on=boxes.some(b=>!b.checked);boxes.forEach(b=>b.checked=on);updateSelection();};$('nbDelete').onclick=()=>removeMany(items.filter((l,i)=>boxes[i].checked));boxes.forEach(b=>b.onchange=updateSelection);}
+ document.querySelectorAll('.notebook-row').forEach((row,i)=>{const l=items[i],fields=row.querySelectorAll('.nl,.trans');[l.nl,l.en,l.zh].forEach((v,j)=>fields[j].textContent=v||'');row.querySelector('.notebook-speak').onclick=()=>speakDutch(l.nl);row.querySelector('.notebook-remove').onclick=()=>{setNotebookWord(l,l._cat,false);showNotebook(selecting);};});
  bindLessonCards();
+ if(selecting)document.querySelectorAll('.notebook-row .list-card').forEach((b,i)=>b.onclick=()=>{boxes[i].checked=!boxes[i].checked;updateSelection();});
 }
 
 // ---------- Review: learned word list + configurable loop-until-correct quiz ----------
