@@ -960,6 +960,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .review-quiz-guess.active{background:#7044b7;color:#fff;border-color:#7044b7}
 .review-quiz-guess:disabled{cursor:default;opacity:.7}
 .notebook-row{display:flex;align-items:center;gap:8px}.notebook-row .list-card{flex:1;min-width:0}.notebook-row .audio{flex-shrink:0}
+.woordica-module-icon{display:inline-block;vertical-align:middle;flex-shrink:0}.mobile-nav-action .woordica-module-icon{width:24px;height:24px}.unified-module-icon .woordica-module-icon,.learn-unified-icon .woordica-module-icon{width:28px;height:28px}
 </style>
 
 
@@ -1134,20 +1135,20 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .topbar .word-category-return{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .topbar .word-category-return:focus-visible{outline:2px solid #1769ff;outline-offset:3px;border-radius:8px}
 </style>
-<meta name="woordica-build" content="20261207-notebook">
+<meta name="woordica-build" content="20261207-icons">
 </head>
 <body>
 <div class="app-shell">
   <aside class="sidebar">
     <div class="brand">Dutch Learning</div>
-    <button class="side-item nav-action active" data-view="categories">▦ <span>Word</span></button>
+    <button class="side-item nav-action active" data-view="categories"><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 9Q8 7 12 10Q16 7 21 9V20Q16 18 12 21Q8 18 3 20Z" fill="#418BC8"/><path d="M5 10Q9 9 12 12Q15 9 19 10V17Q15 16 12 19Q9 16 5 17Z" fill="#FFF1CE"/><path d="M12 10V4" stroke="#548B39" stroke-width="1.5"/><path d="M12 7Q5 7 6 2Q12 2 12 7M12 5Q12 0 18 1Q18 6 12 5" fill="#8CCB43"/></svg> <span>Word</span></button>
     <span id="reviewCount" hidden>0</span>
-    <button class="side-item nav-action" data-view="notebook">★ <span>Notebook</span></button>
-    <button class="side-item nav-action" data-view="quiz">❓ <span>Quiz</span></button>
+    <button class="side-item nav-action" data-view="notebook"><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="15" height="19" rx="3" fill="#418BC8"/><rect x="8" y="5" width="10" height="15" rx="1" fill="#FFF1CE"/><path d="M13 5H17V13L15 11L13 13Z" fill="#8CCB43"/><path d="M3 7H7M3 12H7M3 17H7" stroke="#548B39" stroke-width="2" stroke-linecap="round"/></svg> <span>Notebook</span></button>
+    <button class="side-item nav-action" data-view="quiz"><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="18" rx="3" fill="#418BC8"/><rect x="6" y="6" width="12" height="14" rx="1" fill="#FFF1CE"/><rect x="9" y="2" width="6" height="5" rx="2" fill="#8CCB43"/><path d="M8 13L11 16L16 10" fill="none" stroke="#548B39" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> <span>Quiz</span></button>
 
-    <button class="side-item nav-action" data-view="dialogue">💬 <span>Dialogue</span></button>
-    <button class="side-item nav-action" data-view="grammar">📘 <span>Grammar</span></button>
-    <button class="side-item nav-action" data-view="progress">📊 <span>Progress</span></button>
+    <button class="side-item nav-action" data-view="dialogue"><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 3H16Q19 3 19 6V12Q19 15 16 15H8L3 19V15Q1 14 1 12V6Q1 3 3 3" fill="#418BC8"/><path d="M12 12H21Q23 12 23 14V19Q23 21 21 21H19L16 23V21H12Q10 21 10 19V14Q10 12 12 12" fill="#8CCB43"/><path d="M5 7H15M5 10H12" stroke="#FFF1CE" stroke-width="1.7" stroke-linecap="round"/></svg> <span>Dialogue</span></button>
+    <button class="side-item nav-action" data-view="grammar"><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3" fill="#418BC8"/><rect x="5" y="5" width="14" height="14" rx="2" fill="#FFF1CE"/><path d="M7 16L11 8L15 16M9 13H13" stroke="#548B39" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="8" r="2" fill="#8CCB43"/></svg> <span>Grammar</span></button>
+    <button class="side-item nav-action" data-view="progress"><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 21H22" stroke="#418BC8" stroke-width="2" stroke-linecap="round"/><rect x="4" y="13" width="4" height="7" rx="1" fill="#418BC8"/><rect x="10" y="9" width="4" height="11" rx="1" fill="#76B944"/><rect x="16" y="4" width="4" height="16" rx="1" fill="#A4D85A"/><path d="M4 10L10 6L15 3" stroke="#548B39" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg> <span>Progress</span></button>
 
     <div class="side-heading">Category</div>
     <div id="categoryList" class="category-list"></div>
@@ -1164,7 +1165,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
   <main class="main-area">
     <header class="topbar">
       <button id="prevBtn" class="nav-arrow">‹</button>
-      <button type="button" class="learn-unified-heading word-category-return" aria-label="Word · 返回词汇类别" onclick="showCategories()"><span class="learn-unified-icon" aria-hidden="true">▦</span><span class="learn-unified-title">Word</span></button>
+      <button type="button" class="learn-unified-heading word-category-return" aria-label="Word · 返回词汇类别" onclick="showCategories()"><span class="learn-unified-icon" aria-hidden="true"><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 9Q8 7 12 10Q16 7 21 9V20Q16 18 12 21Q8 18 3 20Z" fill="#418BC8"/><path d="M5 10Q9 9 12 12Q15 9 19 10V17Q15 16 12 19Q9 16 5 17Z" fill="#FFF1CE"/><path d="M12 10V4" stroke="#548B39" stroke-width="1.5"/><path d="M12 7Q5 7 6 2Q12 2 12 7M12 5Q12 0 18 1Q18 6 12 5" fill="#8CCB43"/></svg></span><span class="learn-unified-title">Word</span></button>
       <div id="counter" class="counter">1 / 1</div>
       <button id="nextBtn" class="nav-arrow">›</button>
     </header>
@@ -1224,14 +1225,14 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
   </main>
 
   <nav class="mobile-bottom-nav" aria-label="Main navigation">
-    <button class="mobile-nav-action nav-action active" data-view="categories"><span>▦</span><small>Word</small></button>
+    <button class="mobile-nav-action nav-action active" data-view="categories"><span><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 9Q8 7 12 10Q16 7 21 9V20Q16 18 12 21Q8 18 3 20Z" fill="#418BC8"/><path d="M5 10Q9 9 12 12Q15 9 19 10V17Q15 16 12 19Q9 16 5 17Z" fill="#FFF1CE"/><path d="M12 10V4" stroke="#548B39" stroke-width="1.5"/><path d="M12 7Q5 7 6 2Q12 2 12 7M12 5Q12 0 18 1Q18 6 12 5" fill="#8CCB43"/></svg></span><small>Word</small></button>
     
-    <button class="mobile-nav-action nav-action" data-view="notebook"><span>★</span><small>Notebook</small></button>
-    <button class="mobile-nav-action nav-action" data-view="quiz"><span>?</span><small>Quiz</small></button>
+    <button class="mobile-nav-action nav-action" data-view="notebook"><span><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="15" height="19" rx="3" fill="#418BC8"/><rect x="8" y="5" width="10" height="15" rx="1" fill="#FFF1CE"/><path d="M13 5H17V13L15 11L13 13Z" fill="#8CCB43"/><path d="M3 7H7M3 12H7M3 17H7" stroke="#548B39" stroke-width="2" stroke-linecap="round"/></svg></span><small>Notebook</small></button>
+    <button class="mobile-nav-action nav-action" data-view="quiz"><span><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="18" rx="3" fill="#418BC8"/><rect x="6" y="6" width="12" height="14" rx="1" fill="#FFF1CE"/><rect x="9" y="2" width="6" height="5" rx="2" fill="#8CCB43"/><path d="M8 13L11 16L16 10" fill="none" stroke="#548B39" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><small>Quiz</small></button>
 
-    <button class="mobile-nav-action nav-action" data-view="dialogue"><span>💬</span><small>Dialogue</small></button>
-    <button class="mobile-nav-action nav-action" data-view="grammar"><span>📘</span><small>Grammar</small></button>
-    <button class="mobile-nav-action nav-action" data-view="progress"><span>▥</span><small>Progress</small></button>
+    <button class="mobile-nav-action nav-action" data-view="dialogue"><span><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 3H16Q19 3 19 6V12Q19 15 16 15H8L3 19V15Q1 14 1 12V6Q1 3 3 3" fill="#418BC8"/><path d="M12 12H21Q23 12 23 14V19Q23 21 21 21H19L16 23V21H12Q10 21 10 19V14Q10 12 12 12" fill="#8CCB43"/><path d="M5 7H15M5 10H12" stroke="#FFF1CE" stroke-width="1.7" stroke-linecap="round"/></svg></span><small>Dialogue</small></button>
+    <button class="mobile-nav-action nav-action" data-view="grammar"><span><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3" fill="#418BC8"/><rect x="5" y="5" width="14" height="14" rx="2" fill="#FFF1CE"/><path d="M7 16L11 8L15 16M9 13H13" stroke="#548B39" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="8" r="2" fill="#8CCB43"/></svg></span><small>Grammar</small></button>
+    <button class="mobile-nav-action nav-action" data-view="progress"><span><svg class="woordica-module-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 21H22" stroke="#418BC8" stroke-width="2" stroke-linecap="round"/><rect x="4" y="13" width="4" height="7" rx="1" fill="#418BC8"/><rect x="10" y="9" width="4" height="11" rx="1" fill="#76B944"/><rect x="16" y="4" width="4" height="16" rx="1" fill="#A4D85A"/><path d="M4 10L10 6L15 3" stroke="#548B39" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></span><small>Progress</small></button>
   </nav>
 </div>
 <script src="./learning-data.js?v=2"></script>
@@ -1328,6 +1329,7 @@ function updateStats(){
 }
 function setActiveSide(view){document.querySelectorAll('.nav-action').forEach(b=>b.classList.toggle('active',b.dataset.view===view));}
 function showLearningView(){document.querySelector('.topbar').style.display='';$('counter').style.display='';activeView='learn';document.body.classList.remove('list-scroll-enabled');document.body.classList.add('learn-swipe-enabled');$('learningView').classList.remove('hidden');$('specialView').classList.add('hidden');}
+const WOORDICA_MODULE_ICONS={"categories":"<svg class=\"woordica-module-icon\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 9Q8 7 12 10Q16 7 21 9V20Q16 18 12 21Q8 18 3 20Z\" fill=\"#418BC8\"/><path d=\"M5 10Q9 9 12 12Q15 9 19 10V17Q15 16 12 19Q9 16 5 17Z\" fill=\"#FFF1CE\"/><path d=\"M12 10V4\" stroke=\"#548B39\" stroke-width=\"1.5\"/><path d=\"M12 7Q5 7 6 2Q12 2 12 7M12 5Q12 0 18 1Q18 6 12 5\" fill=\"#8CCB43\"/></svg>","notebook":"<svg class=\"woordica-module-icon\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"5\" y=\"3\" width=\"15\" height=\"19\" rx=\"3\" fill=\"#418BC8\"/><rect x=\"8\" y=\"5\" width=\"10\" height=\"15\" rx=\"1\" fill=\"#FFF1CE\"/><path d=\"M13 5H17V13L15 11L13 13Z\" fill=\"#8CCB43\"/><path d=\"M3 7H7M3 12H7M3 17H7\" stroke=\"#548B39\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>","quiz":"<svg class=\"woordica-module-icon\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"18\" rx=\"3\" fill=\"#418BC8\"/><rect x=\"6\" y=\"6\" width=\"12\" height=\"14\" rx=\"1\" fill=\"#FFF1CE\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"5\" rx=\"2\" fill=\"#8CCB43\"/><path d=\"M8 13L11 16L16 10\" fill=\"none\" stroke=\"#548B39\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>","dialogue":"<svg class=\"woordica-module-icon\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 3H16Q19 3 19 6V12Q19 15 16 15H8L3 19V15Q1 14 1 12V6Q1 3 3 3\" fill=\"#418BC8\"/><path d=\"M12 12H21Q23 12 23 14V19Q23 21 21 21H19L16 23V21H12Q10 21 10 19V14Q10 12 12 12\" fill=\"#8CCB43\"/><path d=\"M5 7H15M5 10H12\" stroke=\"#FFF1CE\" stroke-width=\"1.7\" stroke-linecap=\"round\"/></svg>","grammar":"<svg class=\"woordica-module-icon\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\" fill=\"#418BC8\"/><rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\" fill=\"#FFF1CE\"/><path d=\"M7 16L11 8L15 16M9 13H13\" stroke=\"#548B39\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"17\" cy=\"8\" r=\"2\" fill=\"#8CCB43\"/></svg>","progress":"<svg class=\"woordica-module-icon\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 21H22\" stroke=\"#418BC8\" stroke-width=\"2\" stroke-linecap=\"round\"/><rect x=\"4\" y=\"13\" width=\"4\" height=\"7\" rx=\"1\" fill=\"#418BC8\"/><rect x=\"10\" y=\"9\" width=\"4\" height=\"11\" rx=\"1\" fill=\"#76B944\"/><rect x=\"16\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\" fill=\"#A4D85A\"/><path d=\"M4 10L10 6L15 3\" stroke=\"#548B39\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\"/></svg>","review":"<svg class=\"woordica-module-icon\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 8A8 8 0 1 1 5 17\" stroke=\"#418BC8\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M2 3V10H9\" stroke=\"#76B944\" stroke-width=\"2.5\" fill=\"none\" stroke-linejoin=\"round\"/><path d=\"M12 8V13L16 15\" stroke=\"#548B39\" stroke-width=\"2\" fill=\"none\"/></svg>","new":"<svg class=\"woordica-module-icon\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 22V7\" stroke=\"#548B39\" stroke-width=\"2\"/><path d=\"M12 13Q2 13 3 5Q12 5 12 13M12 9Q12 1 21 2Q21 10 12 9\" fill=\"#8CCB43\"/></svg>"};
 function applyUnifiedModuleHeader(view){
  const root=$('specialView');
  const config={notebook:['★','Notebook'],quiz:['❓','Quiz'],dialogue:['💬','Dialogue'],grammar:['📘','Grammar'],progress:['▥','Progress'],categories:['▦','Word'],review:['📋','Review'],new:['✦','New Words']};
@@ -1336,7 +1338,7 @@ function applyUnifiedModuleHeader(view){
  if(oldTitle)oldTitle.remove();
  const head=document.createElement('div');head.className='unified-module-header';
  const main=document.createElement('div');main.className='unified-module-heading';
- const ico=document.createElement('span');ico.className='unified-module-icon';ico.textContent=item[0];
+ const ico=document.createElement('span');ico.className='unified-module-icon';ico.innerHTML=WOORDICA_MODULE_ICONS[view]||'';
  const title=document.createElement('h2');title.textContent=item[1];
  main.append(ico,title);head.append(main);
  const context=document.createElement('div');context.className='unified-module-context';
