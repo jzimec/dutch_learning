@@ -1137,7 +1137,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .topbar .word-category-return{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .topbar .word-category-return:focus-visible{outline:2px solid #1769ff;outline-offset:3px;border-radius:8px}
 </style>
-<meta name="woordica-build" content="20261207-progress-quiz">
+<meta name="woordica-build" content="20261207-perf1">
 </head>
 <body>
 <div class="app-shell">
@@ -1291,13 +1291,15 @@ function renderStoryColored(lesson){
   sets.forEach(([id,arr])=>{const el=$(id);el.innerHTML='';arr.forEach((sentence,i)=>{const span=document.createElement('span');span.className='story-sentence s'+(i%8);span.textContent=sentence+' ';el.appendChild(span);});});
 }
 function categoryTitle(id){return(categoryMeta[id]&&categoryMeta[id].title)||id;}
-function allLessons(){return Object.entries(lessonsData).flatMap(([cat,arr])=>arr.map((l,i)=>({...l,_cat:cat,_index:i})));}
+let cachedLessonsSource=null,cachedLessons=[];
+function allLessons(){if(cachedLessonsSource!==lessonsData){cachedLessons=Object.entries(lessonsData).flatMap(([cat,arr])=>arr.map((l,i)=>({...l,_cat:cat,_index:i})));cachedLessonsSource=lessonsData;}return cachedLessons.slice();}
 function current(){return category&&lessonsData[category]?lessonsData[category][index]:null;}
 function keyFor(l,cat=category){return`${cat}:${l.nl}`;}
 function getProgress(l,cat=l._cat||category){const k=keyFor(l,cat);progress[k]=normalizeProgressRecord(progress[k]);return progress[k];}
 function markSeen(l,cat=category){
   if(!l)return;const k=keyFor(l,cat);const p=normalizeProgressRecord(progress[k]);
-  if(!p.seen){p.seen=true;seenCounter++;p.seenOrder=seenCounter;}
+  if(p.seen)return;
+  p.seen=true;seenCounter++;p.seenOrder=seenCounter;
   progress[k]=p;saveProgress(false);
 }
 function saveProgress(refresh=true){localStorage.setItem(storageKey,JSON.stringify(progress));localStorage.setItem('dutchLearningSeenCounterV43',String(seenCounter));localStorage.setItem('dutchLearningWrongCounterV43',String(wrongCounter));if(refresh)updateStats();}
@@ -1421,7 +1423,8 @@ document.addEventListener('click',e=>{
  if(c.open.includes(b)){showNotebook();return;}
  const l=current();if(l)setNotebookWord(l,category,!isNotebookWord({...l,_cat:category}));
 },true);
-const notebookObserver=new MutationObserver(()=>{if(activeView==='learn')refreshNotebookControls();});
+let notebookRefreshPending=false;
+const notebookObserver=new MutationObserver(records=>{if(activeView!=='learn'||notebookRefreshPending)return;const relevant=records.some(r=>{const target=r.target.nodeType===1?r.target:r.target.parentElement;if(target?.closest('button'))return true;return Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches('button')||n.querySelector('button')));});if(!relevant)return;notebookRefreshPending=true;requestAnimationFrame(()=>{notebookRefreshPending=false;if(activeView==='learn')refreshNotebookControls();});});
 notebookObserver.observe(document.body,{childList:true,subtree:true});
 
 function showNotebook(selecting=false){
