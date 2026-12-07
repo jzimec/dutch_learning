@@ -959,6 +959,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .review-quiz-guess{display:inline-flex;align-items:center;justify-content:center;margin:0 0 12px;padding:8px 17px;border:1px solid #a78bd0;border-radius:10px;background:#fff;color:#6841a8;font-weight:700;cursor:pointer}
 .review-quiz-guess.active{background:#7044b7;color:#fff;border-color:#7044b7}
 .review-quiz-guess:disabled{cursor:default;opacity:.7}
+.notebook-row{display:flex;align-items:center;gap:8px}.notebook-row .list-card{flex:1;min-width:0}.notebook-row .audio{flex-shrink:0}
 </style>
 
 
@@ -1140,6 +1141,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
     <div class="brand">Dutch Learning</div>
     <button class="side-item nav-action active" data-view="categories">▦ <span>Word</span></button>
     <span id="reviewCount" hidden>0</span>
+    <button class="side-item nav-action" data-view="notebook">★ <span>Notebook</span></button>
     <button class="side-item nav-action" data-view="quiz">❓ <span>Quiz</span></button>
 
     <button class="side-item nav-action" data-view="dialogue">💬 <span>Dialogue</span></button>
@@ -1223,6 +1225,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
   <nav class="mobile-bottom-nav" aria-label="Main navigation">
     <button class="mobile-nav-action nav-action active" data-view="categories"><span>▦</span><small>Word</small></button>
     
+    <button class="mobile-nav-action nav-action" data-view="notebook"><span>★</span><small>Notebook</small></button>
     <button class="mobile-nav-action nav-action" data-view="quiz"><span>?</span><small>Quiz</small></button>
 
     <button class="mobile-nav-action nav-action" data-view="dialogue"><span>💬</span><small>Dialogue</small></button>
@@ -1326,7 +1329,7 @@ function setActiveSide(view){document.querySelectorAll('.nav-action').forEach(b=
 function showLearningView(){document.querySelector('.topbar').style.display='';$('counter').style.display='';activeView='learn';document.body.classList.remove('list-scroll-enabled');document.body.classList.add('learn-swipe-enabled');$('learningView').classList.remove('hidden');$('specialView').classList.add('hidden');}
 function applyUnifiedModuleHeader(view){
  const root=$('specialView');
- const config={quiz:['❓','Quiz'],dialogue:['💬','Dialogue'],grammar:['📘','Grammar'],progress:['▥','Progress'],categories:['▦','Word'],review:['📋','Review'],new:['✦','New Words']};
+ const config={notebook:['★','Notebook'],quiz:['❓','Quiz'],dialogue:['💬','Dialogue'],grammar:['📘','Grammar'],progress:['▥','Progress'],categories:['▦','Word'],review:['📋','Review'],new:['✦','New Words']};
  const item=config[view];if(!item)return;
  const oldTitle=root.querySelector(':scope > h2.special-title');
  if(oldTitle)oldTitle.remove();
@@ -1347,7 +1350,7 @@ function applyUnifiedModuleHeader(view){
  head.append(context);root.prepend(head);
 }
 
-function showSpecial(html,view){document.querySelector('.topbar').style.display='none';$('counter').style.display='none';activeView=view;document.body.classList.remove('learn-swipe-enabled');document.body.classList.toggle('list-scroll-enabled',view==='progress'||view==='categories'||view==='new'||view==='grammar'||view==='quiz'||view==='dialogue');$('learningView').classList.add('hidden');$('specialView').classList.remove('hidden');$('specialView').innerHTML=html;applyUnifiedModuleHeader(view);setActiveSide(view);if(view==='progress'||view==='categories'||view==='new'||view==='grammar'||view==='quiz'||view==='dialogue')$('specialView').scrollTop=0;}
+function showSpecial(html,view){document.querySelector('.topbar').style.display='none';$('counter').style.display='none';activeView=view;document.body.classList.remove('learn-swipe-enabled');document.body.classList.toggle('list-scroll-enabled',view==='progress'||view==='categories'||view==='new'||view==='notebook'||view==='grammar'||view==='quiz'||view==='dialogue');$('learningView').classList.add('hidden');$('specialView').classList.remove('hidden');$('specialView').innerHTML=html;applyUnifiedModuleHeader(view);setActiveSide(view);if(view==='progress'||view==='categories'||view==='new'||view==='notebook'||view==='grammar'||view==='quiz'||view==='dialogue')$('specialView').scrollTop=0;}
 function openLesson(cat,idx){if(!(lessonsData[cat]||[]).length)return showEmptyCategory(cat);category=cat;index=idx;document.querySelectorAll('.category').forEach(x=>x.classList.toggle('selected',x.dataset.cat===cat));showLearningView();setActiveSide('categories');render();}
 
 function renderForms(l){
@@ -1383,7 +1386,13 @@ function answerQuiz(button,ok){
 function next(){if(activeView!=='learn'||!category)return;index=(index+1)%lessonsData[category].length;render();}
 function prev(){if(activeView!=='learn'||!category)return;index=(index-1+lessonsData[category].length)%lessonsData[category].length;render();}
 function showHome(){showCategories();}
-function showNotebook(){const items=allLessons().filter(l=>progress[keyFor(l,l._cat)]?.notebook);showSpecial('<h2 class="special-title">Notebook</h2>'+ (items.length?items.map(l=>`<button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><b>${l.nl}</b> · ${l.en} · ${l.zh}</button>`).join(''):'<p>No saved words yet. Tap ☆ in Word.</p>'),'categories');bindLessonCards();}
+function showNotebook(){
+ const items=allLessons().filter(l=>progress[keyFor(l,l._cat)]?.notebook);
+ const cards=items.map((l,i)=>`<div class="notebook-row"><button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><div class="nl"></div><div class="trans"></div><div class="trans"></div></button><button type="button" class="audio notebook-speak" aria-label="Pronounce">🔊</button><button type="button" class="audio notebook-remove" aria-label="Remove from notebook">★</button></div>`).join('');
+ showSpecial('<h2 class="special-title">Notebook</h2><div class="special-sub">'+items.length+' saved words · Priority in Quiz</div><div class="item-list">'+(cards||'<div class="empty-state">No saved words yet. Tap ☆ in Word.</div>')+'</div>','notebook');
+ document.querySelectorAll('.notebook-row').forEach((row,i)=>{const l=items[i],fields=row.querySelectorAll('.nl,.trans');[l.nl,l.en,l.zh].forEach((v,j)=>fields[j].textContent=v||'');row.querySelector('.notebook-speak').onclick=()=>speakDutch(l.nl);row.querySelector('.notebook-remove').onclick=()=>{getProgress(l,l._cat).notebook=false;saveProgress(false);showNotebook();};});
+ bindLessonCards();
+}
 
 // ---------- Review: learned word list + configurable loop-until-correct quiz ----------
 function showReview(){
@@ -1547,7 +1556,7 @@ function finishReviewRound(){
 
 function showNewWords(){const items=allLessons().filter(l=>{const p=progress[keyFor(l,l._cat)];return !(p&&normalizeProgressRecord(p).seen);});if(!items.length)return showSpecial('<h2 class="special-title">New Words</h2><div class="empty-state">No new words in the current library.</div>','new');const cards=items.slice(0,500).map(l=>`<button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><div class="nl">${l.nl}</div><div class="trans">${l.en}</div><div class="trans">${l.zh}</div></button>`).join('');showSpecial(`<h2 class="special-title">New Words</h2><div class="special-sub">Showing the next ${Math.min(items.length,500)} of ${items.length} unlearned words.</div><div class="item-list">${cards}</div>`,'new');bindLessonCards();}
 function showProgress(){const rows=allLessons().map(l=>{const p=progress[keyFor(l,l._cat)]?normalizeProgressRecord(progress[keyFor(l,l._cat)]):{correct:0,wrong:0,seen:false};const status=p.correct>=3&&p.correct>p.wrong?'Mastered':p.everWrong?'Review':p.seen?'Learning':'New';return `<tr><td title="${categoryTitle(l._cat)}">${categoryTitle(l._cat).split(/\s*&\s*|\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join("")}</td><td>${l.nl}</td><td>${l.en}</td><td>${p.correct}</td><td>${p.wrong}</td></tr>`;}).join('');showSpecial(`<h2 class="special-title">Progress</h2><div class="progress-scroll"><table class="progress-table"><thead><tr><th>Category</th><th>Dutch</th><th>English</th><th>Correct</th><th>Wrong</th></tr></thead><tbody>${rows}</tbody></table>`,'progress');}
-function showCategories(){const html=Object.entries(categoryMeta).map(([id,m])=>`<button class="category-card" data-category-open="${id}"><h3>${m.title}</h3><p>${m.zh} · ${m.level} · ${(lessonsData[id]||[]).length} / ${m.target_words} words</p></button>`).join('');showSpecial(`<h2 class="special-title">Word</h2><button class="review-primary" id="openNotebook">★ Notebook</button><div class="category-grid">${html}</div>`,'categories');$('openNotebook').onclick=showNotebook;document.querySelectorAll('[data-category-open]').forEach(b=>b.onclick=()=>{const id=b.dataset.categoryOpen;(lessonsData[id]||[]).length?openLesson(id,0):showEmptyCategory(id);});}
+function showCategories(){const html=Object.entries(categoryMeta).map(([id,m])=>`<button class="category-card" data-category-open="${id}"><h3>${m.title}</h3><p>${m.zh} · ${m.level} · ${(lessonsData[id]||[]).length} / ${m.target_words} words</p></button>`).join('');showSpecial(`<h2 class="special-title">Word</h2><div class="category-grid">${html}</div>`,'categories');document.querySelectorAll('[data-category-open]').forEach(b=>b.onclick=()=>{const id=b.dataset.categoryOpen;(lessonsData[id]||[]).length?openLesson(id,0):showEmptyCategory(id);});}
 function bindLessonCards(){document.querySelectorAll('.list-card').forEach(b=>b.onclick=()=>openLesson(b.dataset.cat,Number(b.dataset.index)));}
 
 const GRAMMAR_LESSONS=[
@@ -4063,7 +4072,7 @@ function dialogueStartMic(){
 }
 
 $('prevBtn').onclick=prev;$('nextBtn').onclick=next;
-document.querySelectorAll('.nav-action').forEach(btn=>btn.onclick=()=>{const v=btn.dataset.view;if(v==='home')showHome();else if(v==='review')showReview();else if(v==='quiz')showQuiz();else if(v==='grammar')showGrammar();else if(v==='dialogue')showDialogue(category,index);else if(v==='progress')showProgress();else if(v==='categories')showCategories();});
+document.querySelectorAll('.nav-action').forEach(btn=>btn.onclick=()=>{const v=btn.dataset.view;if(v==='home')showHome();else if(v==='review')showReview();else if(v==='notebook')showNotebook();else if(v==='quiz')showQuiz();else if(v==='grammar')showGrammar();else if(v==='dialogue')showDialogue(category,index);else if(v==='progress')showProgress();else if(v==='categories')showCategories();});
 document.addEventListener('keydown',e=>{if(activeView==='learn'){if(e.key==='ArrowRight'||e.key==='>')next();if(e.key==='ArrowLeft'||e.key==='<')prev();}});
 
 // v4.6.5 — whole-screen vertical swipe navigation while Learn is active.
