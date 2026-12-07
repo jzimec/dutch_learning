@@ -1135,7 +1135,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .topbar .word-category-return{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .topbar .word-category-return:focus-visible{outline:2px solid #1769ff;outline-offset:3px;border-radius:8px}
 </style>
-<meta name="woordica-build" content="20261207-icons">
+<meta name="woordica-build" content="20261207-notebook-fix">
 </head>
 <body>
 <div class="app-shell">
@@ -1376,7 +1376,7 @@ function render(){
   $('nlWord').textContent=l.nl;$('enWord').textContent=l.en;$('zhWord').textContent=l.zh;renderForms(l);
   $('nlSentence').textContent=l.sentenceNl;$('enSentence').textContent=l.sentenceEn;$('zhSentence').textContent=l.sentenceZh;
   renderStoryColored(l);fitStoryToPhone();
-  const nb=$('wordNotebook'),p=getProgress(l,category);const paint=()=>{nb.textContent=p.notebook?'★':'☆';nb.setAttribute('aria-pressed',String(!!p.notebook));};paint();nb.onclick=()=>{p.notebook=!p.notebook;saveProgress(false);paint();};
+  const nb=$('wordNotebook'),cat=category;const paint=()=>{const saved=!!getProgress(l,cat).notebook;nb.textContent=saved?'★':'☆';nb.setAttribute('aria-pressed',String(saved));};paint();nb.onclick=()=>{const p=getProgress(l,cat);p.notebook=!p.notebook;saveProgress(false);paint();};
   $('wordAudio').onclick=()=>speakDutch(l.nl);$('wordAudioSlow').onclick=()=>speakDutch(l.nl,true);$('sentenceAudio').onclick=()=>speakDutch(l.sentenceNl);$('sentenceAudioSlow').onclick=()=>speakDutch(l.sentenceNl,true);$('storyAudio').onclick=()=>speakDutch(l.storyNl||'');$('storyAudioSlow').onclick=()=>speakDutch(l.storyNl||'',true);
   updateStats();
 }
@@ -1389,8 +1389,9 @@ function answerQuiz(button,ok){
 function next(){if(activeView!=='learn'||!category)return;index=(index+1)%lessonsData[category].length;render();}
 function prev(){if(activeView!=='learn'||!category)return;index=(index-1+lessonsData[category].length)%lessonsData[category].length;render();}
 function showHome(){showCategories();}
+function isNotebookWord(l){return !!progress[keyFor(l,l._cat)]?.notebook;}
 function showNotebook(){
- const items=allLessons().filter(l=>progress[keyFor(l,l._cat)]?.notebook);
+ const items=allLessons().filter(l=>isNotebookWord(l));
  const cards=items.map((l,i)=>`<div class="notebook-row"><button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><div class="nl"></div><div class="trans"></div><div class="trans"></div></button><button type="button" class="audio notebook-speak" aria-label="Pronounce">🔊</button><button type="button" class="audio notebook-remove" aria-label="Remove from notebook">★</button></div>`).join('');
  showSpecial('<h2 class="special-title">Notebook</h2><div class="special-sub">'+items.length+' saved words · Priority in Quiz</div><div class="item-list">'+(cards||'<div class="empty-state">No saved words yet. Tap ☆ in Word.</div>')+'</div>','notebook');
  document.querySelectorAll('.notebook-row').forEach((row,i)=>{const l=items[i],fields=row.querySelectorAll('.nl,.trans');[l.nl,l.en,l.zh].forEach((v,j)=>fields[j].textContent=v||'');row.querySelector('.notebook-speak').onclick=()=>speakDutch(l.nl);row.querySelector('.notebook-remove').onclick=()=>{getProgress(l,l._cat).notebook=false;saveProgress(false);showNotebook();};});
@@ -1446,10 +1447,10 @@ function quizEverydayRank(l){
 }
 function prioritizedLearnedPool(){
   // Prefer individual everyday words. Allow phrases only when single-word pool is exhausted.
-  return allLessons().filter(l=>{const p=getProgress(l,l._cat);return p.notebook || !p.memoryDue || p.memoryDue<=Date.now();});
+  return allLessons().filter(l=>{const p=getProgress(l,l._cat);return isNotebookWord(l) || !p.memoryDue || p.memoryDue<=Date.now();});
 }
 function selectBalancedQuizWords(n){
-  const eligible=prioritizedLearnedPool(), saved=eligible.filter(l=>getProgress(l,l._cat).notebook).sort((a,b)=>getProgress(a,a._cat).memoryDue-getProgress(b,b._cat).memoryDue).slice(0,n), pool=eligible.filter(l=>!getProgress(l,l._cat).notebook), fresh=[], due=[], weak=[]; n-=saved.length;
+  const eligible=prioritizedLearnedPool(), saved=eligible.filter(isNotebookWord).sort((a,b)=>getProgress(a,a._cat).memoryDue-getProgress(b,b._cat).memoryDue).slice(0,n), pool=eligible.filter(l=>!isNotebookWord(l)), fresh=[], due=[], weak=[]; n-=saved.length;
   for(const l of pool){const p=getProgress(l,l._cat);if(!p.memoryDue&&!p.reviewQuizCorrect&&!p.reviewQuizWrong)fresh.push(l);else if(p.memoryLevel<2)weak.push(l);else due.push(l);}
   fresh.sort((a,b)=>quizEverydayRank(a)-quizEverydayRank(b));
   const order=(a,b)=>getProgress(a,a._cat).memoryDue-getProgress(b,b._cat).memoryDue;
