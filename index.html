@@ -1137,7 +1137,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .topbar .word-category-return{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .topbar .word-category-return:focus-visible{outline:2px solid #1769ff;outline-offset:3px;border-radius:8px}
 </style>
-<meta name="woordica-build" content="20261207-notebook-batch">
+<meta name="woordica-build" content="20261207-progress-quiz">
 </head>
 <body>
 <div class="app-shell">
@@ -1578,6 +1578,7 @@ function showReviewQuizQuestion(){
 function answerReviewQuiz(button,ok){
   const s=reviewQuizSession;if(!s||s.answered)return;s.answered=true;const l=currentReviewItem();const p=getProgress(l,l._cat);const fb=$('reviewQuizFeedback');const wordEl=$('reviewQuizWord');if(wordEl){wordEl.classList.remove('quiz-word-correct','quiz-word-wrong');wordEl.classList.add(ok?'quiz-word-correct':'quiz-word-wrong');}
   const guessed=!!s.guessMode;
+  p.quizAttempted=true;
   if(!ok){p.memoryLevel=Math.max(0,p.memoryLevel-1);p.memoryDue=Date.now()+600000;}
   else if(guessed){p.memoryDue=Date.now()+600000;}
   else if(s.round===1&&(!p.memoryDue||p.memoryDue<=Date.now())){p.memoryLevel=Math.min(7,p.memoryLevel+1);p.memoryDue=Date.now()+[0,600000,86400000,259200000,604800000,1296000000,2592000000,7776000000][p.memoryLevel];}
@@ -1602,7 +1603,7 @@ function finishReviewRound(){
 }
 
 function showNewWords(){const items=allLessons().filter(l=>{const p=progress[keyFor(l,l._cat)];return !(p&&normalizeProgressRecord(p).seen);});if(!items.length)return showSpecial('<h2 class="special-title">New Words</h2><div class="empty-state">No new words in the current library.</div>','new');const cards=items.slice(0,500).map(l=>`<button class="list-card" data-cat="${l._cat}" data-index="${l._index}"><div class="nl">${l.nl}</div><div class="trans">${l.en}</div><div class="trans">${l.zh}</div></button>`).join('');showSpecial(`<h2 class="special-title">New Words</h2><div class="special-sub">Showing the next ${Math.min(items.length,500)} of ${items.length} unlearned words.</div><div class="item-list">${cards}</div>`,'new');bindLessonCards();}
-function showProgress(){const rows=allLessons().map(l=>{const p=progress[keyFor(l,l._cat)]?normalizeProgressRecord(progress[keyFor(l,l._cat)]):{correct:0,wrong:0,seen:false};const status=p.correct>=3&&p.correct>p.wrong?'Mastered':p.everWrong?'Review':p.seen?'Learning':'New';return `<tr><td title="${categoryTitle(l._cat)}">${categoryTitle(l._cat).split(/\s*&\s*|\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join("")}</td><td>${l.nl}</td><td>${l.en}</td><td>${p.correct}</td><td>${p.wrong}</td></tr>`;}).join('');showSpecial(`<h2 class="special-title">Progress</h2><div class="progress-scroll"><table class="progress-table"><thead><tr><th>Category</th><th>Dutch</th><th>English</th><th>Correct</th><th>Wrong</th></tr></thead><tbody>${rows}</tbody></table>`,'progress');}
+function showProgress(){const tested=allLessons().map(l=>({l,p:progress[keyFor(l,l._cat)]})).filter(({p})=>p&&(Number(p.reviewQuizCorrect||0)>0||Number(p.reviewQuizWrong||0)>0||p.quizAttempted===true));const rows=tested.map(({l,p})=>`<tr><td title="${categoryTitle(l._cat)}">${categoryTitle(l._cat).split(/\s*&\s*|\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join("")}</td><td>${l.nl}</td><td>${l.en}</td><td>${Number(p.reviewQuizCorrect||0)}</td><td>${Number(p.reviewQuizWrong||0)}</td></tr>`).join('');showSpecial(`<h2 class="special-title">Progress</h2><div class="special-sub">${tested.length} words tested in Quiz</div><div class="progress-scroll"><table class="progress-table"><thead><tr><th>Category</th><th>Dutch</th><th>English</th><th>Correct</th><th>Wrong</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No Quiz answers yet.</td></tr>'}</tbody></table></div>`,'progress');}
 function showCategories(){const html=Object.entries(categoryMeta).map(([id,m])=>`<button class="category-card" data-category-open="${id}"><h3>${m.title}</h3><p>${m.zh} · ${m.level} · ${(lessonsData[id]||[]).length} / ${m.target_words} words</p></button>`).join('');showSpecial(`<h2 class="special-title">Word</h2><div class="category-grid">${html}</div>`,'categories');document.querySelectorAll('[data-category-open]').forEach(b=>b.onclick=()=>{const id=b.dataset.categoryOpen;(lessonsData[id]||[]).length?openLesson(id,0):showEmptyCategory(id);});}
 function bindLessonCards(){document.querySelectorAll('.list-card').forEach(b=>b.onclick=()=>openLesson(b.dataset.cat,Number(b.dataset.index)));}
 
