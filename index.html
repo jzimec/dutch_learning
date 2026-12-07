@@ -1134,6 +1134,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .topbar .word-category-return{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .topbar .word-category-return:focus-visible{outline:2px solid #1769ff;outline-offset:3px;border-radius:8px}
 </style>
+<meta name="woordica-build" content="20261207-notebook">
 </head>
 <body>
 <div class="app-shell">
@@ -4218,7 +4219,7 @@ loadLessons();
 
 <script>
 if ((location.protocol === "https:" || location.hostname === "localhost") && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js",{updateViaCache:'none'}).catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js?v=20261207-notebook",{updateViaCache:'none'}).catch(() => {}));
 }
 </script>
 <script>
