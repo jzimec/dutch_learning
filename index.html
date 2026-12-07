@@ -961,6 +961,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .review-quiz-guess:disabled{cursor:default;opacity:.7}
 .notebook-row{display:flex;align-items:center;gap:8px}.notebook-row .list-card{flex:1;min-width:0}.notebook-row .audio{flex-shrink:0}
 .woordica-module-icon{display:inline-block;vertical-align:middle;flex-shrink:0}.mobile-nav-action .woordica-module-icon{width:24px;height:24px}.unified-module-icon .woordica-module-icon,.learn-unified-icon .woordica-module-icon{width:28px;height:28px}
+#wordNotebookBar:not([hidden]){display:flex;gap:6px;padding:6px;justify-content:center}#wordNotebookBar button{border:1px solid #a9bdd0;border-radius:9px;background:#fff;color:#245477;padding:8px 12px;font-size:13px}
 </style>
 
 
@@ -1135,7 +1136,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
 .topbar .word-category-return{border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .topbar .word-category-return:focus-visible{outline:2px solid #1769ff;outline-offset:3px;border-radius:8px}
 </style>
-<meta name="woordica-build" content="20261207-notebook-sync">
+<meta name="woordica-build" content="20261207-notebook-bottom">
 </head>
 <body>
 <div class="app-shell">
@@ -1176,7 +1177,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
         <div class="split-2 mobile-word-layout">
           <div class="img-wrap word-wrap"><img id="wordImg" alt="word image"></div>
           <div class="text-wrap center-text">
-            <div class="title-row"><h1 id="nlWord"></h1><button id="wordNotebook" type="button" class="review-primary" aria-label="Save to notebook" title="Notebook">+ Add to Notebook</button><span class="learn-audio-stack"><button id="wordAudio" class="audio blue-audio" title="正常语速" aria-label="单词正常语速">🔊</button><button id="wordAudioSlow" class="audio blue-audio" title="慢速朗读" aria-label="单词慢速朗读">🐢</button></span></div>
+            <div class="title-row"><h1 id="nlWord"></h1><span class="learn-audio-stack"><button id="wordAudio" class="audio blue-audio" title="正常语速" aria-label="单词正常语速">🔊</button><button id="wordAudioSlow" class="audio blue-audio" title="慢速朗读" aria-label="单词慢速朗读">🐢</button></span></div>
             <div id="enWord" class="sub"></div>
             <div id="zhWord" class="sub zh"></div>
             <div id="wordForms" class="word-forms"></div>
@@ -1216,6 +1217,7 @@ body.learn-swipe-enabled .main-area{overscroll-behavior-y:contain;}
       </section>
     </div>
 
+    <div id="wordNotebookBar" hidden><button type="button" id="wordNotebookAdd">+ 加入笔记本</button><button type="button" id="wordNotebookOpen">📒 笔记本 0</button></div>
     <section id="specialView" class="special-view hidden"></section>
 
     <footer class="footer">
@@ -1353,7 +1355,7 @@ function applyUnifiedModuleHeader(view){
  head.append(context);root.prepend(head);
 }
 
-function showSpecial(html,view){document.querySelector('.topbar').style.display='none';$('counter').style.display='none';activeView=view;document.body.classList.remove('learn-swipe-enabled');document.body.classList.toggle('list-scroll-enabled',view==='progress'||view==='categories'||view==='new'||view==='notebook'||view==='grammar'||view==='quiz'||view==='dialogue');$('learningView').classList.add('hidden');$('specialView').classList.remove('hidden');$('specialView').innerHTML=html;applyUnifiedModuleHeader(view);setActiveSide(view);if(view==='progress'||view==='categories'||view==='new'||view==='notebook'||view==='grammar'||view==='quiz'||view==='dialogue')$('specialView').scrollTop=0;}
+function showSpecial(html,view){document.querySelector('.topbar').style.display='none';$('counter').style.display='none';activeView=view;if($('wordNotebookBar'))$('wordNotebookBar').hidden=true;document.body.classList.remove('learn-swipe-enabled');document.body.classList.toggle('list-scroll-enabled',view==='progress'||view==='categories'||view==='new'||view==='notebook'||view==='grammar'||view==='quiz'||view==='dialogue');$('learningView').classList.add('hidden');$('specialView').classList.remove('hidden');$('specialView').innerHTML=html;applyUnifiedModuleHeader(view);setActiveSide(view);if(view==='progress'||view==='categories'||view==='new'||view==='notebook'||view==='grammar'||view==='quiz'||view==='dialogue')$('specialView').scrollTop=0;}
 function openLesson(cat,idx){if(!(lessonsData[cat]||[]).length)return showEmptyCategory(cat);category=cat;index=idx;document.querySelectorAll('.category').forEach(x=>x.classList.toggle('selected',x.dataset.cat===cat));showLearningView();setActiveSide('categories');render();}
 
 function renderForms(l){
@@ -1391,7 +1393,35 @@ function prev(){if(activeView!=='learn'||!category)return;index=(index-1+lessons
 function showHome(){showCategories();}
 function isNotebookWord(l){return !!progress[keyFor(l,l._cat)]?.notebook;}
 function setNotebookWord(l,cat,saved){getProgress(l,cat).notebook=!!saved;saveProgress(false);refreshNotebookControls();}
-function refreshNotebookControls(){const l=current(),nb=$('wordNotebook');if(!l||!nb)return;const cat=category,saved=isNotebookWord({...l,_cat:cat});nb.textContent=saved?'✓ Added to Notebook':'+ Add to Notebook';nb.setAttribute('aria-pressed',String(saved));nb.onclick=()=>setNotebookWord(l,cat,!isNotebookWord({...l,_cat:cat}));const link=$('wordNotebookOpen');if(link)link.textContent='Notebook '+allLessons().filter(isNotebookWord).length;}
+function refreshNotebookControls(){
+ const l=current();if(!l)return;
+ const saved=isNotebookWord({...l,_cat:category}),count=allLessons().filter(isNotebookWord).length;
+ const controls=findWordNotebookControls();
+ for(const b of controls.add){const label=saved?'✓ 已加入笔记本':'+ 加入笔记本';if(b.textContent!==label)b.textContent=label;b.setAttribute('aria-pressed',String(saved));}
+ for(const b of controls.open){const label='📒 笔记本 '+count;if(b.textContent!==label)b.textContent=label;}
+ const fallback=$('wordNotebookBar');if(fallback)fallback.hidden=controls.legacy||activeView!=='learn';
+}
+function findWordNotebookControls(){
+ const fallback=$('wordNotebookBar'),add=[],open=[];let legacy=false;
+ for(const b of document.querySelectorAll('button')){
+ if(b.closest('#specialView,.mobile-nav,.side-item,.nav-action'))continue;
+ const t=b.textContent.trim();
+ if(b.id==='wordNotebookAdd'||/^(?:[+＋✓✔]\s*)?(?:已)?加入笔记本$/.test(t)){add.push(b);if(!fallback?.contains(b))legacy=true;}
+ else if(b.id==='wordNotebookOpen'||/^(?:📒|📔|📓)?\s*笔记本\s*\d*$/.test(t)){open.push(b);if(!fallback?.contains(b))legacy=true;}
+ }
+ return {add,open,legacy};
+}
+document.addEventListener('click',e=>{
+ if(activeView!=='learn')return;
+ const b=e.target.closest('button');if(!b)return;
+ const c=findWordNotebookControls();
+ if(!c.add.includes(b)&&!c.open.includes(b))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(c.open.includes(b)){showNotebook();return;}
+ const l=current();if(l)setNotebookWord(l,category,!isNotebookWord({...l,_cat:category}));
+},true);
+const notebookObserver=new MutationObserver(()=>{if(activeView==='learn')refreshNotebookControls();});
+notebookObserver.observe(document.body,{childList:true,subtree:true});
 
 function showNotebook(){
  
@@ -4227,7 +4257,7 @@ loadLessons();
 
 <script>
 if ((location.protocol === "https:" || location.hostname === "localhost") && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js?v=20261207-notebook-sync",{updateViaCache:'none'}).catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js?v=20261207-notebook-bottom",{updateViaCache:'none'}).catch(() => {}));
 }
 </script>
 <script>
