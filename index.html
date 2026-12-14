@@ -1365,13 +1365,17 @@ function applyUnifiedModuleHeader(view){
 function showSpecial(html,view){document.querySelector('.topbar').style.display='none';$('counter').style.display='none';activeView=view;if($('wordNotebookBar'))$('wordNotebookBar').hidden=true;document.body.classList.remove('learn-swipe-enabled');document.body.classList.toggle('list-scroll-enabled',view==='progress'||view==='categories'||view==='new'||view==='notebook'||view==='grammar'||view==='quiz'||view==='dialogue');$('learningView').classList.add('hidden');$('specialView').classList.remove('hidden');$('specialView').innerHTML=html;applyUnifiedModuleHeader(view);setActiveSide(view);if(view==='progress'||view==='categories'||view==='new'||view==='notebook'||view==='grammar'||view==='quiz'||view==='dialogue')$('specialView').scrollTop=0;}
 function openLesson(cat,idx){if(!(lessonsData[cat]||[]).length)return showEmptyCategory(cat);category=cat;index=idx;document.querySelectorAll('.category').forEach(x=>x.classList.toggle('selected',x.dataset.cat===cat));showLearningView();setActiveSide('categories');render();}
 
+const WORD_FORM_FIXES={"luisteren":["ik luister","ik luisterde","ik heb geluisterd"],"zwemmen":["ik zwem","ik zwom","ik heb gezwommen"],"rennen":["ik ren","ik rende","ik heb gerend"],"meenemen":["ik neem mee","ik nam mee","ik heb meegenomen"],"groeien":["ik groei","ik groeide","ik ben gegroeid"],"oversteken":["ik steek over","ik stak over","ik ben overgestoken"],"oplossen":["ik los op","ik loste op","ik heb opgelost"],"vragen":["ik vraag","ik vroeg","ik heb gevraagd"],"regenen":["het regent","het regende","het heeft geregend"],"sneeuwen":["het sneeuwt","het sneeuwde","het heeft gesneeuwd"],"hagelen":["het hagelt","het hagelde","het heeft gehageld"],"vriezen":["het vriest","het vroor","het heeft gevroren"],"dooien":["het dooit","het dooide","het heeft gedooid"],"waaien":["het waait","het waaide","het heeft gewaaid"],"donderen":["het dondert","het donderde","het heeft gedonderd"],"opklaren":["het klaart op","het klaarde op","het is opgeklaard"],"aankleden":["ik kleed me aan","ik kleedde me aan","ik heb me aangekleed"],"omkleden":["ik kleed me om","ik kleedde me om","ik heb me omgekleed"],"aanmelden":["ik meld me aan","ik meldde me aan","ik heb me aangemeld"],"gaan":["ik ga","ik ging","ik ben gegaan"],"zijn":["ik ben","ik was","ik ben geweest"],"hebben":["ik heb","ik had","ik heb gehad"]};
 function renderForms(l){
-  const box=$('wordForms');box.innerHTML='';const f=l.forms||{kind:'other'};
-  let rows=[];
-  if(f.kind==='verb')rows=[['Present',f.present],['Past',f.past],['Perfect',f.perfect]];
-  else if(f.kind==='noun')rows=[['Singular',f.singular],['Plural',f.plural]];
-  rows.filter(r=>r[1]).forEach(([label,val])=>{const row=document.createElement('div');row.className='word-form-row';row.innerHTML=`<div class="word-form-label">${label}</div><div class="word-form-value">${val}</div>`;box.appendChild(row);});
-  box.style.display=rows.length?'grid':'none';
+ const box=$('wordForms');box.replaceChildren();const f=l.forms||{kind:'other'},fix=WORD_FORM_FIXES[l.nl];let rows=[];
+ if(f.kind==='verb'||fix){
+ const [present,past,perfect]=fix||[f.present,f.past,f.perfect];
+ rows=[['OTT · Present · 现在时',present],['OVT · Past · 过去时',past],['VTT · Perfect · 现在完成时',perfect]];
+ if(perfect&&/^(ik|het) (heb|ben|heeft|is) /.test(perfect)&&!perfect.includes('/'))rows.push(['VVT · Past perfect · 过去完成时',perfect.replace(/^(ik|het) (heb|ben|heeft|is) /,(_,p,a)=>p+' '+({heb:'had',ben:'was',heeft:'had',is:'was'}[a])+' ')]);
+ if(present&&/^(ik|het) /.test(present)&&!l.nl.includes(' '))rows.push(['OTTT · Future · 将来时',present.split(' ')[0]+' zal '+(['aankleden','omkleden','aanmelden'].includes(l.nl)?'me ':'')+l.nl]);
+ }else if(f.kind==='noun'&&!(l.nl==='dag'&&/bye|hi/.test(l.en)))rows=[['Singular · 单数',f.singular],['Plural · 复数',f.plural]];
+ rows.filter(r=>r[1]).forEach(([label,val])=>{const row=document.createElement('div');row.className='word-form-row';const a=document.createElement('div'),b=document.createElement('div');a.className='word-form-label';b.className='word-form-value';a.textContent=label;b.textContent=val;row.append(a,b);box.appendChild(row);});
+ box.style.display=rows.length?'grid':'none';
 }
 function renderQuiz(lesson){
   $('quizProgress').textContent=`${index+1} / ${lessonsData[category].length}`;$('quizWord').textContent=lesson.nl;$('feedback').textContent='';$('feedback').className='feedback';
