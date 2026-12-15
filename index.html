@@ -1446,7 +1446,7 @@ function showNotebook(selecting=false){
  if($('nbSelect'))$('nbSelect').onclick=()=>showNotebook(!selecting);
  if($('nbClear'))$('nbClear').onclick=()=>removeMany(items);
  if(selecting&&items.length){$('nbAll').onclick=()=>{const on=boxes.some(b=>!b.checked);boxes.forEach(b=>b.checked=on);updateSelection();};$('nbDelete').onclick=()=>removeMany(items.filter((l,i)=>boxes[i].checked));boxes.forEach(b=>b.onchange=updateSelection);}
- document.querySelectorAll('.notebook-row').forEach((row,i)=>{const l=items[i],fields=row.querySelectorAll('.nl,.trans');[l.nl,l.en,l.zh].forEach((v,j)=>fields[j].textContent=v||'');row.querySelector('.notebook-speak').onclick=()=>speakDutch(l.nl);row.querySelector('.notebook-remove').onclick=()=>{setNotebookWord(l,l._cat,false);showNotebook(selecting);};});
+ document.querySelectorAll('.notebook-row').forEach((row,i)=>{const l=items[i],fields=row.querySelectorAll('.nl,.trans');[l.nl,l.en,l.zh].forEach((v,j)=>fields[j].textContent=v||'');row.querySelector('.notebook-speak').onclick=()=>speakDutch(l.nl);row.querySelector('.notebook-remove').onclick=()=>{const panel=$('specialView'),top=panel.scrollTop;setNotebookWord(l,l._cat,false);showNotebook(selecting);panel.scrollTop=top;};});
  bindLessonCards();
  if(selecting)document.querySelectorAll('.notebook-row .list-card').forEach((b,i)=>b.onclick=()=>{boxes[i].checked=!boxes[i].checked;updateSelection();});
 }
