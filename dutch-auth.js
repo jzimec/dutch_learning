@@ -212,7 +212,7 @@ async function account(){
   const user=session.user;
   const p=await getProfile();
   body.innerHTML='<p><b>'+esc(user.email)+'</b></p><p>状态：'+esc(p?.status||"pending")+'</p>'+
-   '<p>AI 权限：'+(p?.permissions?.ai?"已开放":"未开放")+' · 每日上限：'+Number(p?.ai_daily_limit||0)+' 次</p>'+
+   '<p>AI 权限：'+(p?.permissions?.ai?"已开放":"未开放")+' · 每日上限：'+(p?.permissions?.ai?(p.ai_daily_limit===10001?'不限量':Number(p.ai_daily_limit||0)+' 次'):'不适用')+'</p>'+
    '<button id="da-logout" class="da-secondary">退出登录</button>'+
    (p?.is_admin?'<button id="da-admin">管理员后台</button>':'')+
    '<button id="da-close" class="da-secondary">关闭</button>';
@@ -244,18 +244,21 @@ async function admin(){
    const key=String(u.id).replace(/[^a-f0-9-]/g,"");
    div.innerHTML='<b>'+esc(u.email||key)+'</b>'+(u.is_admin?' <small>（管理员）</small>':'')+
     '<label>账户状态</label><select id="st-'+key+'">'+["pending","approved","rejected","suspended"].map(v=>'<option value="'+v+'" '+(v===u.status?"selected":"")+'>'+v+'</option>').join("")+'</select>'+
-    '<div class="da-grid">'+KINDS.map(([k,label])=>'<label><input type="checkbox" data-permission="'+k+'" '+(u.permissions?.[k]?"checked":"")+' /> '+label+'</label>').join("")+'</div>'+
-    '<label>AI 每日次数上限</label><input type="number" min="0" max="10000" value="'+Number(u.ai_daily_limit||0)+'" class="da-limit"/>'+
+    '<div class="da-grid">'+KINDS.filter(([k])=>k!=='ai').map(([k,label])=>'<label><input type="checkbox" data-permission="'+k+'" '+(u.permissions?.[k]?"checked":"")+' /> '+label+'</label>').join("")+'</div>'+
+    '<label>AI 对话额度</label><select class="da-limit">'+[["off","关闭 AI"],[5,"免费 · 每天 5 次"],[20,"每天 20 次"],[10001,"不限量"]].concat(u.permissions?.ai&&![5,20,10001].includes(Number(u.ai_daily_limit))?[[Number(u.ai_daily_limit||0),"保留原额度 · 每天 "+Number(u.ai_daily_limit||0)+" 次"]]:[]).map(([v,label])=>'<option value="'+v+'"'+(String(v)===(u.permissions?.ai?String(Number(u.ai_daily_limit||0)):"off")?' selected':'')+'>'+label+'</option>').join('')+'</select>'+
     '<div class="da-error"></div>'+(u.is_admin?'':'<button class="da-save">保存权限</button>');
    root.appendChild(div);
    if(u.is_admin){div.querySelectorAll("input,select").forEach(x=>x.disabled=true);continue;}
    div.querySelector(".da-save").onclick=async()=>{
     const permissions={};div.querySelectorAll("[data-permission]").forEach(x=>permissions[x.dataset.permission]=x.checked);
-    const limit=Number(div.querySelector(".da-limit").value);
+    const tier=div.querySelector(".da-limit").value;
+    permissions.ai=tier!=="off";
+    const limit=permissions.ai?Number(tier):Number(u.ai_daily_limit??5);
     const status=div.querySelector("select").value;
     const output=div.querySelector(".da-error");
-    if(!Number.isInteger(limit)||limit<0||limit>10000){output.textContent="次数必须在 0–10000 之间";return;}
+    if(!Number.isInteger(limit)||limit<0||limit>10001){output.textContent="请选择有效的 AI 额度";return;}
     const {data:ok,error:err}=await c.rpc("admin_set_client",{p_user_id:u.id,p_status:status,p_permissions:permissions,p_daily_limit:limit});
+    if(!err&&ok){u.ai_daily_limit=limit;u.permissions=permissions;}
     output.textContent=err?"保存失败："+err.message:ok?"已保存":"未找到用户";
    };
   }
