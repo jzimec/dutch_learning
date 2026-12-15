@@ -3972,7 +3972,7 @@ function dialogueMove(delta){
  }
  document.addEventListener('touchstart',e=>{
    reset();
-   if(activeView!=='dialogue'||e.touches.length!==1||interactive(e.target))return;
+   if(activeView!=='dialogue'||$('scenarioForm')||e.touches.length!==1||interactive(e.target))return;
    const box=scrollContainer();
    start={x:e.touches[0].clientX,y:e.touches[0].clientY,time:Date.now(),
      box,edge:position(box)};
@@ -3990,11 +3990,85 @@ function dialogueMove(delta){
  },{passive:true,capture:true});
  document.addEventListener('touchcancel',reset,{passive:true,capture:true});
 document.addEventListener('keydown',e=>{
-  if(activeView!=='dialogue'||interactive(e.target))return;
+  if(activeView!=='dialogue'||$('scenarioForm')||interactive(e.target))return;
   if(e.key==='ArrowDown'||e.key==='PageDown'){e.preventDefault();dialogueMove(1);}
   else if(e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();dialogueMove(-1);}
  });
 })();
+const CHAT_SCENES={"greetings_self":["第一次见面","新同学","Hallo! Ik heet Noor. Hoe heet jij?","hallo|naam|heten|welkom"],"family_friends":["介绍家人","邻居","Wie woont er bij jou thuis?","gezin|broer|zus|samen"],"home_routines":["搬家看房","房东","Welkom! Welke kamer wil je eerst zien?","kamer|keuken|badkamer|appartement"],"school_learning":["上课借文具","老师","Goedemorgen! Wat heb je nodig voor de les?","klas|schrift|pen|schrijven"],"food_drink":["餐厅点餐","服务员","Welkom! Wat wilt u drinken?","water|brood|soep|drinken"],"clothes_personal":["试穿买衣服","店员","Goedendag! Welke jas of trui zoekt u?","jas|broek|jurk|trui"],"body_health":["说身体哪里不舒服","朋友","Je ziet er moe uit. Hoe voel je je?","buik|arm|pijn|moe"],"nurse_medical":["诊所前台","诊所接待员","Goedemorgen. Waarom komt u vandaag naar de kliniek?","dokter|koorts|pleister|wond"],"play_sports_hobbies":["约朋友去公园","朋友","Wat wil je zaterdag samen doen?","voetbal|zwemmen|tekenen|park"],"animals_nature":["参观动物农场","农场向导","Welkom op de boerderij! Welk dier wil je zien?","konijn|koe|kalf|paard"],"weather_seasons":["看天气安排出门","朋友","Hoe is het weer bij jou vandaag?","weer|zon|regen|mist"],"town_shopping":["在城里买东西","本地居民","Goedendag! Welke winkel zoekt u?","supermarkt|bakkerij|apotheek|markt"],"transport_directions":["在根特问路","车站工作人员","Goedendag! Waar wilt u naartoe?","bus|tram|trein|fiets"],"time_numbers_plans":["约见面时间","朋友","Hoe laat zullen we morgen afspreken?","twee|drie|zes|tien"],"feelings_social":["聊聊今天的心情","朋友","Hoe voel je je vandaag?","blij|trots|opgelucht|rustig"],"culture_holidays":["比利时周末游","旅游问讯处工作人员","Welke plek in België wilt u bezoeken?","België|Vlaanderen|Wallonië|Brussel"],"technology_media":["处理电脑小故障","技术支持","Goedendag! Wat is er mis met uw toestel?","computer|scherm|toetsenbord|printer"],"work_professions":["聊职业与工作","新同事","Wat voor werk doe je?","leerkracht|verpleegkundige|huisarts|tandarts"]};
+let scenarioId="",scenarioTarget="",scenarioTurns=[],scenarioRevision=0,scenarioPending=null;
+function openScenarioDialogue(preferred){
+ const ids=Object.keys(CHAT_SCENES).filter(k=>lessonsData[k]?.length);
+ scenarioId=ids.includes(preferred)?preferred:ids.includes(scenarioId)?scenarioId:ids[0];
+ if(!scenarioId)return;
+ scenarioPending?.abort();
+ showSpecial(`<section class="dialogue-shell">
+  <div class="dialogue-head"><b>💬 Dialogue · AI 情景陪聊</b></div>
+  <div class="dialogue-card"><label for="scenarioSelect">选择情景</label><select id="scenarioSelect" class="dialogue-input" style="width:100%">${ids.map(k=>'<option value="'+dialogueEscape(k)+'">'+dialogueEscape(CHAT_SCENES[k][0])+' · '+dialogueEscape(categoryMeta[k]?.zh||categoryTitle(k))+'</option>').join('')}</select>
+  <label for="scenarioWord">练习词（可选）</label><select id="scenarioWord" class="dialogue-input" style="width:100%"></select><p class="dialogue-translation" id="scenarioWordHelp"></p></div>
+  <div class="dialogue-card"><div class="dialogue-practice-tools"><b id="scenarioRole"></b><button type="button" class="dialogue-action" id="scenarioReset">重新开始</button></div>
+  <div id="scenarioLog" role="log" aria-live="polite" style="max-height:34vh;overflow:auto;overflow-wrap:anywhere;display:grid;gap:8px;margin:12px 0"></div>
+  <form id="scenarioForm"><label for="scenarioReply">用荷兰语回复</label><textarea class="dialogue-input" style="width:100%" id="scenarioReply" lang="nl" rows="2" maxlength="400" required></textarea>
+  <button class="dialogue-action primary" id="scenarioSend">发送</button><p class="dialogue-translation" id="scenarioStatus" role="status"></p></form></div>
+  <p class="dialogue-translation">最近几轮会发送给 AI。切换场景会清空本页聊天，不写入学习统计。需要联网。</p></section>`,'dialogue');
+ $('scenarioSelect').value=scenarioId;
+ $('scenarioSelect').onchange=e=>{scenarioId=e.target.value;resetScenario(true);};
+ $('scenarioWord').onchange=e=>{scenarioTarget=e.target.value;updateScenarioWord();};
+ $('scenarioReset').onclick=()=>resetScenario(false);
+ $('scenarioForm').onsubmit=scenarioSend;
+ resetScenario(true);
+}
+function scenarioLine(text,kind){
+ const row=document.createElement('div');row.className='dialogue-feedback '+(kind==='fix'?'warn':'');row.style.whiteSpace='pre-wrap';
+ row.textContent=(kind==='learner'?'你：':kind==='fix'?'纠错：':'')+text;
+ if(kind!=='fix')row.lang='nl';
+ const log=$('scenarioLog');log.append(row);log.scrollTop=log.scrollHeight;return row;
+}
+function updateScenarioWord(){
+ const row=lessonsData[scenarioId]?.find(w=>w.nl===scenarioTarget);
+ $('scenarioWordHelp').textContent=row?row.nl+' · '+row.zh:'不必硬塞单词，先用自然的话接着聊。';
+}
+function resetScenario(loadWords){
+ scenarioRevision++;scenarioPending?.abort();scenarioPending=null;scenarioTurns=[];
+ const s=CHAT_SCENES[scenarioId];$('scenarioRole').textContent=s[1];
+ if(loadWords){
+ const menu=$('scenarioWord');menu.replaceChildren(new Option('自由对话，不限定词',''));
+ const items=lessonsData[scenarioId],byWord=new Map(items.map(w=>[w.nl,w]));
+ const preferred=s[3].split('|'),order=new Set([...preferred,...byWord.keys()]);
+ for(const nl of order){const w=byWord.get(nl);if(w)menu.add(new Option(nl+' · '+w.zh,nl));}
+ scenarioTarget='';menu.value='';updateScenarioWord();
+ }
+ $('scenarioLog').replaceChildren();$('scenarioReply').value='';$('scenarioStatus').textContent='';$('scenarioSend').disabled=false;
+ scenarioLine(s[2],'partner');
+}
+async function scenarioSend(e){
+ e.preventDefault();const reply=$('scenarioReply'),result=$('scenarioStatus'),send=$('scenarioSend');
+ const text=reply.value.trim();if(scenarioPending||!text||text.length>400)return;
+ const rev=scenarioRevision,controller=new AbortController();scenarioPending=controller;send.disabled=true;
+ result.textContent='正在准备回复…';
+ let pendingLine;
+ let timer;
+ const active=()=>result.isConnected&&scenarioRevision===rev&&scenarioPending===controller;
+ try{
+ const token=await window.dutchAuth.ensure();
+ if(!active()||controller.signal.aborted)return;
+ timer=setTimeout(()=>controller.abort(),21000);
+ pendingLine=scenarioLine(text,'learner');
+ const turns=[...scenarioTurns.slice(-6),{role:'learner',text}];
+ const endpoint=new URL('https://uxzyswpxwqcjvgkjlwhv.supabase.co/functions/v1/woordica-scenarios-beta');
+ const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({scene:scenarioId,target:scenarioTarget,turns})});
+ const data=await r.json();if(!active())return;
+ if(!r.ok||!data?.reply_nl){
+ const errors={AI_NOT_AUTHORIZED:'你的账号尚未开启 AI Dialogue 权限。',AI_QUOTA_DENIED:'今天的 AI 对话次数已用完。',LOGIN_REQUIRED:'登录已失效，请重新登录。'};
+ throw Error(errors[data?.error]||'AI 暂时未回复。原句已保留，可以重试。');
+ }
+ scenarioTurns=[...turns,{role:'partner',text:data.reply_nl}];scenarioLine(data.reply_nl,'partner');
+ if(data.correction_nl)scenarioLine(data.correction_nl+(data.explanation_zh?'\n'+data.explanation_zh:''),'fix');
+ if(reply.value.trim()===text)reply.value='';result.textContent='';
+ }catch(err){
+ if(!active())return;pendingLine?.remove();result.textContent=controller.signal.aborted?'等待超时。原句已保留，可以重试。':err instanceof TypeError?'网络暂不可用，可以重试。':String(err?.message||'暂时无法对话。');
+ }finally{clearTimeout(timer);if(active()){scenarioPending=null;send.disabled=false;}}
+}
 function dialogueRenderPractice(){
  const area=document.getElementById('dialoguePractice');if(!area)return;
  area.innerHTML=`<div class="dialogue-input-row"><textarea id="dialogueTextReply" class="dialogue-input" lang="nl" rows="2" placeholder="Typ je antwoord... / 输入荷兰语"></textarea><button class="dialogue-action dialogue-mic" id="dialogueMic" aria-label="语音输入">🎤<small>语音</small></button></div>
@@ -4137,7 +4211,7 @@ function dialogueStartMic(){
 }
 
 $('prevBtn').onclick=prev;$('nextBtn').onclick=next;
-document.querySelectorAll('.nav-action').forEach(btn=>btn.onclick=()=>{const v=btn.dataset.view;if(v==='home')showHome();else if(v==='review')showReview();else if(v==='notebook')showNotebook();else if(v==='quiz')showQuiz();else if(v==='grammar')showGrammar();else if(v==='dialogue')showDialogue(category,index);else if(v==='progress')showProgress();else if(v==='categories')showCategories();});
+document.querySelectorAll('.nav-action').forEach(btn=>btn.onclick=()=>{const v=btn.dataset.view;if(v==='home')showHome();else if(v==='review')showReview();else if(v==='notebook')showNotebook();else if(v==='quiz')showQuiz();else if(v==='grammar')showGrammar();else if(v==='dialogue')openScenarioDialogue(category);else if(v==='progress')showProgress();else if(v==='categories')showCategories();});
 document.addEventListener('keydown',e=>{if(activeView==='learn'){if(e.key==='ArrowRight'||e.key==='>')next();if(e.key==='ArrowLeft'||e.key==='<')prev();}});
 
 // v4.6.5 — whole-screen vertical swipe navigation while Learn is active.
