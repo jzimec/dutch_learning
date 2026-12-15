@@ -4059,7 +4059,7 @@ async function scenarioSend(e){
  const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({scene:scenarioId,target:scenarioTarget,turns})});
  const data=await r.json();if(!active())return;
  if(!r.ok||!data?.reply_nl){
- const errors={AI_NOT_AUTHORIZED:'你的账号尚未开启 AI Dialogue 权限。',AI_QUOTA_DENIED:'今天的 AI 对话次数已用完。',LOGIN_REQUIRED:'登录已失效，请重新登录。'};
+ const errors={AI_NOT_AUTHORIZED:'你的账号尚未开启 AI Dialogue 权限。',AI_QUOTA_DENIED:'今天的 AI 对话次数已用完。',LIMIT_REACHED:'今天的 AI 对话次数已用完。额度按 UTC 午夜重置。',AI_RATE_LIMIT:'发得太快，请等到下一分钟再试。',LOGIN_REQUIRED:'登录已失效，请重新登录。'};
  throw Error(errors[data?.error]||'AI 暂时未回复。原句已保留，可以重试。');
  }
  scenarioTurns=[...turns,{role:'partner',text:data.reply_nl}];scenarioLine(data.reply_nl,'partner');
@@ -4400,6 +4400,6 @@ if ((location.protocol === "https:" || location.hostname === "localhost") && "se
 })();
 </script>
 <script src="./dialogue-ai-config.js?v=1"></script>
-<script src="./dutch-auth.js?v=13"></script>
+<script src="./dutch-auth.js?v=14"></script>
 </body>
 </html>
