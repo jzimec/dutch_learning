@@ -36,6 +36,7 @@ function style(){
  #da-overlay.da-home #da-panel input{min-height:44px}
  #da-overlay.da-home #da-signin{display:block;width:100%;margin:14px 0 5px;min-height:44px}
  #da-overlay.da-home #da-forgot{background:transparent;color:#145c8c;display:block;margin:0 0 8px auto;padding:4px}
+ #da-overlay.da-home #da-account-signin{display:block;width:100%;margin:0 0 8px;min-height:44px}
  #da-overlay.da-home #da-signup{background:transparent;color:#145c8c;display:block;margin:0 auto}
  #da-overlay.da-home #da-cancel{display:none}
  html.da-locked #da-account-btn[data-signed-in="true"]{display:none!important}
@@ -110,14 +111,14 @@ async function ensure(requireAi=true,skipSessionCheck=false){
    '<label>邮箱</label><input id="da-email" type="email" autocomplete="username" />'+
    '<label>密码</label><input id="da-password" type="password" autocomplete="current-password" />'+
    '<div id="da-status" class="da-error"></div>'+
-   '<button id="da-signin">登录</button><button id="da-signup" class="da-secondary">注册新账户</button><button id="da-forgot" class="da-secondary">忘记密码？</button><button id="da-cancel" class="da-secondary">取消</button>'+
+   '<button id="da-signin">登录</button><button id="da-account-signin" class="da-secondary">登录并进入账户</button><button id="da-signup" class="da-secondary">注册新账户</button><button id="da-forgot" class="da-secondary">忘记密码？</button><button id="da-cancel" class="da-secondary">取消</button>'+
    '<p class="da-note">新账户需要管理员批准才能使用学习功能。请勿在此输入 Supabase 密钥或 OpenAI API Key。</p>';
   const q=x=>body.querySelector(x);
   q("#da-cancel").onclick=()=>{close();reject(Error("已取消登录"));};
-  async function submit(signUp){
+  async function submit(signUp,openAccount=false){
    const email=q("#da-email").value.trim(),password=q("#da-password").value;
    if(!email||!password){message("请输入邮箱和密码");return;}
-   q("#da-signin").disabled=q("#da-signup").disabled=true;
+   q("#da-signin").disabled=q("#da-account-signin").disabled=q("#da-signup").disabled=true;
    message("");
    try{
      const c=await loadClient();
@@ -138,13 +139,15 @@ async function ensure(requireAi=true,skipSessionCheck=false){
        t=session?.access_token;
      }
      if(!t)throw Error("请完成邮箱验证后再登录");
-     if(window.woordicaDataReady){message("正在加载学习内容…");await window.woordicaDataReady;}
+     if(!openAccount&&window.woordicaDataReady){message("正在加载学习内容…");await window.woordicaDataReady;}
      setApproved(true);close();syncButton();resolve(t);
+     if(openAccount)await account();
    }catch(e){message(e.message||"登录失败");}
-   finally{if(dialog){q("#da-signin").disabled=q("#da-signup").disabled=false;}}
+   finally{if(dialog){q("#da-signin").disabled=q("#da-account-signin").disabled=q("#da-signup").disabled=false;}}
   }
   q("#da-forgot").onclick=()=>forgotPassword(q("#da-email").value.trim());
   q("#da-signin").onclick=()=>submit(false);
+  q("#da-account-signin").onclick=()=>submit(false,true);
   q("#da-signup").onclick=()=>submit(true);
  });
 }
