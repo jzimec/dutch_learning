@@ -39,8 +39,7 @@ function style(){
  #da-overlay.da-home #da-account-signin{display:block;width:100%;margin:0 0 8px;min-height:44px}
  #da-overlay.da-home #da-signup{background:transparent;color:#145c8c;display:block;margin:0 auto}
  #da-overlay.da-home #da-cancel{display:none}
- html.da-locked #da-account-btn[data-signed-in="true"]{display:none!important}
- #da-account-btn[data-signed-in="true"]{left:12px;right:auto;bottom:calc(78px + env(safe-area-inset-bottom, 0px));min-height:44px}
+ html:not(.da-locked) #da-account-btn,#da-account-btn[data-signed-in="true"]{display:none!important}
  #da-account-btn{position:fixed;right:12px;bottom:78px;z-index:1000;background:#195b89;color:white;border:0;border-radius:999px;padding:9px 13px;font:14px system-ui;box-shadow:0 2px 8px #0004;cursor:pointer}
  `;
  document.head.appendChild(el);
